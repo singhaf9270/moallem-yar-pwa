@@ -21,7 +21,7 @@ import { Card, Modal, NoClassEmptyState } from '../../sdk/ui/Primitives';
 import { toPersianDigits, todayJalali } from '../../sdk/jalali';
 import { eventBus } from '../../core/event-bus/eventBus';
 
-interface SeatingConfig {
+type SeatingConfig {
   rows: number;
   cols: number;
   seats: Record<string, string>; // key: "r-c" -> studentId
