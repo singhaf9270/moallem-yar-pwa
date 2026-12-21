@@ -19,6 +19,10 @@ import { eventBus } from '../event-bus/eventBus';
 
 const CLASS_COLORS = ['#2563eb', '#0d9488', '#7c3aed', '#e11d48', '#d97706', '#059669'];
 
+const normalizeDigits = (value: string) => value
+  .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+  .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+
 export const ClassesPage: React.FC = () => {
   const {
     classes,
@@ -151,14 +155,24 @@ export const ClassesPage: React.FC = () => {
 
   const handleSaveStudentInfo = async () => {
     if (!selectedStudent) return;
+    const normalizedNationalId = normalizeDigits(editNationalId).trim();
+    const normalizedBirthDate = normalizeDigits(editBirthDate).replace(/-/g, '/').trim();
+    if (normalizedNationalId && !/^\\d{10}$/.test(normalizedNationalId)) {
+      notify('کد ملی باید دقیقاً ۱۰ رقم باشد.', 'warn');
+      return;
+    }
+    if (normalizedBirthDate && !/^\\d{4}\\/(0[1-9]|1[0-2])\\/(0[1-9]|[12]\\d|3[01])$/.test(normalizedBirthDate)) {
+      notify('تاریخ تولد را به شکل سال/ماه/روز شمسی وارد کنید؛ مانند ۱۳۹۰/۰۵/۲۱.', 'warn');
+      return;
+    }
     const updated: Student = {
       ...selectedStudent,
       fullName: editStudentName.trim() || selectedStudent.fullName,
       seatCode: editSeatCode.trim(),
       parentPhone: editPhone.trim(),
       fatherName: editFatherName.trim(),
-      nationalId: editNationalId.replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).trim(),
-      birthDate: editBirthDate.trim(),
+      nationalId: normalizedNationalId,
+      birthDate: normalizedBirthDate,
       notes: editNotes.trim(),
       updatedAt: Date.now(),
     };
@@ -521,7 +535,7 @@ export const ClassesPage: React.FC = () => {
                     onChange={(e) => setEditNationalId(e.target.value.replace(/[^0-9۰-۹٠-٩]/g, '').slice(0, 10))}
                     autoComplete="off" placeholder="••••••••••"
                     className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm tracking-widest outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800" />
-                  <p className="mt-1 text-[10px] text-slate-500">برای حفظ حریم خصوصی، کد ملی هنگام ویرایش به‌صورت مخفی نمایش داده می‌شود.</p>
+                  <p className="mt-1 text-[10px] text-slate-500">کد ملی به‌صورت مخفی نمایش داده می‌شود. فایل پشتیبان فعلی رمزنگاری نشده است؛ آن را در فضای امن نگهداری کنید.</p>
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-bold">تاریخ تولد (شمسی)</label>
