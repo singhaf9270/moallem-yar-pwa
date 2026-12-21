@@ -17,6 +17,7 @@ import {
   ListChecks,
   CheckSquare,
   BarChart3,
+  Calculator,
 } from 'lucide-react';
 
 const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -37,6 +38,7 @@ const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   ListChecks,
   CheckSquare,
   BarChart3,
+  Calculator,
 };
 
 export const ModuleIcon: React.FC<{ name: string; className?: string }> = ({
