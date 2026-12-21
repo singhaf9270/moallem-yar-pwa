@@ -69,7 +69,7 @@ export async function exportBackupFile(preferShare = false): Promise<'shared' | 
   ];
 
   const json = JSON.stringify(envelope, null, 2);
-  const safeDate = envelope.exportedJalali.replaceAll('/', '-');
+  const safeDate = envelope.exportedJalali.split('/').join('-');
   const filename = `moallem-yar-backup-${safeDate}.json`;
   const blob = new Blob([json], { type: 'application/json' });
 
