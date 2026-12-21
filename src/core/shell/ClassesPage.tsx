@@ -19,6 +19,10 @@ import { eventBus } from '../event-bus/eventBus';
 
 const CLASS_COLORS = ['#2563eb', '#0d9488', '#7c3aed', '#e11d48', '#d97706', '#059669'];
 
+const normalizeDigits = (value: string) => value
+  .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+  .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+
 export const ClassesPage: React.FC = () => {
   const {
     classes,
@@ -48,6 +52,9 @@ export const ClassesPage: React.FC = () => {
   const [editStudentName, setEditStudentName] = useState('');
   const [editSeatCode, setEditSeatCode] = useState('');
   const [editPhone, setEditPhone] = useState('');
+  const [editFatherName, setEditFatherName] = useState('');
+  const [editNationalId, setEditNationalId] = useState('');
+  const [editBirthDate, setEditBirthDate] = useState('');
   const [editNotes, setEditNotes] = useState('');
 
   const resetClassForm = () => {
@@ -139,17 +146,33 @@ export const ClassesPage: React.FC = () => {
     setEditStudentName(stu.fullName);
     setEditSeatCode(stu.seatCode ?? '');
     setEditPhone(stu.parentPhone ?? '');
+    setEditFatherName(stu.fatherName ?? '');
+    setEditNationalId(stu.nationalId ?? '');
+    setEditBirthDate(stu.birthDate ?? '');
     setEditNotes(stu.notes ?? '');
     setProfileTab('info');
   };
 
   const handleSaveStudentInfo = async () => {
     if (!selectedStudent) return;
+    const normalizedNationalId = normalizeDigits(editNationalId).trim();
+    const normalizedBirthDate = normalizeDigits(editBirthDate).replace(/-/g, '/').trim();
+    if (normalizedNationalId && !/^\d{10}$/.test(normalizedNationalId)) {
+      notify('کد ملی باید دقیقاً ۱۰ رقم باشد.', 'warn');
+      return;
+    }
+    if (normalizedBirthDate && !/^\d{4}\/(0[1-9]|1[0-2])\/(0[1-9]|[12]\d|3[01])$/.test(normalizedBirthDate)) {
+      notify('تاریخ تولد را به شکل سال/ماه/روز شمسی وارد کنید؛ مانند ۱۳۹۰/۰۵/۲۱.', 'warn');
+      return;
+    }
     const updated: Student = {
       ...selectedStudent,
       fullName: editStudentName.trim() || selectedStudent.fullName,
       seatCode: editSeatCode.trim(),
       parentPhone: editPhone.trim(),
+      fatherName: editFatherName.trim(),
+      nationalId: normalizedNationalId,
+      birthDate: normalizedBirthDate,
       notes: editNotes.trim(),
       updatedAt: Date.now(),
     };
@@ -498,6 +521,27 @@ export const ClassesPage: React.FC = () => {
                 <div>
                   <label className="mb-1 block text-xs font-bold">نام و نام خانوادگی دانش‌آموز</label>
                   <input type="text" value={editStudentName} onChange={(e) => setEditStudentName(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800" />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-bold">نام پدر</label>
+                  <input type="text" value={editFatherName} onChange={(e) => setEditFatherName(e.target.value)}
+                    autoComplete="off" placeholder="نام و نام خانوادگی پدر"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800" />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-bold">کد ملی</label>
+                  <input type="password" inputMode="numeric" dir="ltr" maxLength={10} value={editNationalId}
+                    onChange={(e) => setEditNationalId(e.target.value.replace(/[^0-9۰-۹٠-٩]/g, '').slice(0, 10))}
+                    autoComplete="off" placeholder="••••••••••"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm tracking-widest outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800" />
+                  <p className="mt-1 text-[10px] text-slate-500">کد ملی به‌صورت مخفی نمایش داده می‌شود. فایل پشتیبان فعلی رمزنگاری نشده است؛ آن را در فضای امن نگهداری کنید.</p>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-bold">تاریخ تولد (شمسی)</label>
+                  <input type="text" inputMode="numeric" dir="ltr" value={editBirthDate}
+                    onChange={(e) => setEditBirthDate(e.target.value.replace(/[^0-9۰-۹٠-٩/\-]/g, '').slice(0, 10))}
+                    placeholder="۱۳۹۰/۰۵/۲۱"
                     className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800" />
                 </div>
                 <div>
