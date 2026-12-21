@@ -310,6 +310,17 @@ export const AttendancePage: React.FC = () => {
                         {statusByStudent.get(stu.id)?.note}
                       </PrivacyValue>
                     )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const note = window.prompt('یادداشت وضعیت حضور و غیاب', statusByStudent.get(stu.id)?.note ?? '');
+                        if (note !== null) setStatus(stu.id, current ?? 'present', note);
+                      }}
+                      className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-blue-600 hover:underline dark:text-blue-400"
+                    >
+                      <Pencil className="h-3 w-3" />
+                      {statusByStudent.get(stu.id)?.note ? 'ویرایش یادداشت' : 'افزودن یادداشت'}
+                    </button>
                   </div>
                 </div>
 
