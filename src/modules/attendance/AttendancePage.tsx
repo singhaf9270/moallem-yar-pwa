@@ -11,7 +11,7 @@ import {
   Pencil,
 } from 'lucide-react';
 import { useApp } from '../../core/context/AppContext';
-import { saveModuleRecord, useModuleRecords } from '../../sdk/useModuleStore';
+import { saveModuleRecord, softDeleteModuleRecord, useModuleRecords } from '../../sdk/useModuleStore';
 import {
   Card,
   JalaliDateBar,
@@ -67,6 +67,7 @@ export const AttendancePage: React.FC = () => {
   const [pasteText, setPasteText] = useState('');
   const [unmatchedPreview, setUnmatchedPreview] = useState<string[]>([]);
   const [reportMonth, setReportMonth] = useState(selectedDateJalali.slice(0, 7));
+  const [activeTab, setActiveTab] = useState<'attendance' | 'report'>('attendance');
 
   const allAttendanceRecords = useModuleRecords('attendance', activeClassId);
   const monthlyRecords = useMemo(
@@ -119,20 +120,31 @@ export const AttendancePage: React.FC = () => {
     { present: 0, absent: 0, late: 0, excused: 0, unset: 0 }
   );
 
-  const setStatus = async (studentId: string, status: AttendanceStatus, note?: string) => {
+  const setStatus = async (
+    studentId: string,
+    status: AttendanceStatus,
+    note?: string,
+    toggleSame = true
+  ) => {
     const existing = statusByStudent.get(studentId);
-    await saveModuleRecord({
-      id: `att_${activeClassId}_${selectedDateJalali}_${studentId}`,
-      moduleId: 'attendance',
-      classId: activeClassId,
-      studentId,
-      dateJalali: selectedDateJalali,
-      type: 'daily',
-      payload: {
-        status,
-        note: note !== undefined ? note : existing?.note ?? '',
-      },
-    });
+    const recordId = `att_${activeClassId}_${selectedDateJalali}_${studentId}`;
+    if (toggleSame && note === undefined && existing?.status === status) {
+      await softDeleteModuleRecord(recordId);
+      notify(`وضعیت «${STATUS_META[status].label}» برای این دانش‌آموز برداشته شد.`, 'success');
+    } else {
+      await saveModuleRecord({
+        id: recordId,
+        moduleId: 'attendance',
+        classId: activeClassId,
+        studentId,
+        dateJalali: selectedDateJalali,
+        type: 'daily',
+        payload: {
+          status,
+          note: note !== undefined ? note : existing?.note ?? '',
+        },
+      });
+    }
     eventBus.emit('attendance:updated', {
       classId: activeClassId,
       dateJalali: selectedDateJalali,
@@ -159,7 +171,7 @@ export const AttendancePage: React.FC = () => {
     let absentCount = 0;
     for (const stu of activeStudents) {
       const found = matchStudentName(stu.fullName, lines);
-      await setStatus(stu.id, found ? 'present' : 'absent');
+      await setStatus(stu.id, found ? 'present' : 'absent', undefined, false);
       if (found) presentCount++;
       else absentCount++;
     }
@@ -221,6 +233,17 @@ export const AttendancePage: React.FC = () => {
         <JalaliDateBar />
       </div>
 
+      <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1.5 dark:bg-slate-800">
+        <button type="button" onClick={() => setActiveTab('attendance')} className={`rounded-lg px-3 py-2.5 text-xs font-bold transition-colors ${activeTab === 'attendance' ? 'bg-white text-emerald-700 shadow-sm dark:bg-slate-700 dark:text-emerald-300' : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100'}`}>
+          ثبت حضور و غیاب
+        </button>
+        <button type="button" onClick={() => setActiveTab('report')} className={`rounded-lg px-3 py-2.5 text-xs font-bold transition-colors ${activeTab === 'report' ? 'bg-white text-blue-700 shadow-sm dark:bg-slate-700 dark:text-blue-300' : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100'}`}>
+          گزارش ماهانه کلاس
+        </button>
+      </div>
+
+      {activeTab === 'attendance' && (
+        <>
       {/* نوار آمار و اکشن‌های سریع */}
       <Card className="space-y-3">
         <div className="grid grid-cols-4 gap-2 text-center">
@@ -354,9 +377,11 @@ export const AttendancePage: React.FC = () => {
           })}
         </div>
       )}
+        </>
+      )}
 
       {/* گزارش ماهانه حضور و غیاب */}
-      <Card className="space-y-3">
+      {activeTab === 'report' && <Card className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-extrabold">گزارش ماهانه کلاس</h2>
@@ -378,7 +403,7 @@ export const AttendancePage: React.FC = () => {
           </div>
         )}
         <p className="text-[10px] text-slate-400">فقط روزهایی محاسبه می‌شوند که برای دانش‌آموز وضعیت حضور و غیاب ثبت شده باشد.</p>
-      </Card>
+      </Card>}
 
       {/* مودال تطبیق هوشمند کلاس مجازی */}
       <Modal
