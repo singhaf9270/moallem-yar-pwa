@@ -103,6 +103,10 @@ export const PatternsLab:React.FC = () => {
   const [mode,setMode]=useState<'learn'|'practice'>('learn');
   const [showAnswer,setShowAnswer]=useState(false);
   const [showRule,setShowRule]=useState(true);
+  const [customMode,setCustomMode]=useState(false);
+  const [customTitle,setCustomTitle]=useState('الگوی ساخته‌شده من');
+  const [customItems,setCustomItems]=useState('۱، ۳، ۵، ۷، ۹، ۱۱');
+  const customValues=useMemo(()=>customItems.split(/[،,؛;\n]+/).map(v=>v.trim()).filter(Boolean).slice(0,6),[customItems]);
   const visible=useMemo(()=>PATTERNS.filter(p=>category==='همه'||p.category===category),[category]);
   const active=PATTERNS.find(p=>p.id===activeId)??PATTERNS[0];
   const sequence=active.sequence?.(6)??[];
@@ -121,7 +125,7 @@ export const PatternsLab:React.FC = () => {
     if(!stageRef.current)return;
     try{
       const imageDataUrl=await toPng(stageRef.current,{pixelRatio:2,backgroundColor:'#ffffff'});
-      broadcastToPresenter({kind:'whiteboard',className:activeClass?.name,title:'الگوشناسی هوشمند — '+active.title,data:{imageDataUrl}});
+      broadcastToPresenter({kind:'whiteboard',className:activeClass?.name,title:'الگوشناسی هوشمند — '+(customMode?customTitle:active.title),data:{imageDataUrl}});
       notify('الگو برای نمایش روی پرده ارسال شد.','success');
     }catch{notify('ساخت تصویر برای ارائه با خطا روبه‌رو شد.','error');}
   };
@@ -133,15 +137,18 @@ export const PatternsLab:React.FC = () => {
   };
   const tile=(i:number)=>{
     const value=sequence[i];
+    const customValue=customValues[i]??'';
     const isMissing=mode==='practice'&&i===5;
     return <div key={i} className={'relative flex min-h-[112px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-2xl border px-1.5 py-3 sm:min-h-[132px] sm:gap-2 sm:py-4 '+(isMissing?'border-2 border-dashed border-indigo-400 bg-indigo-50/80 dark:border-indigo-600 dark:bg-indigo-950/40':'border-slate-200/90 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900')}>
       <span className="absolute right-2 top-2 text-[9px] font-bold text-slate-400">{toPersianDigits(i+1)}</span>
       <div className="flex h-12 w-full items-center justify-center sm:h-16">
         {isMissing
           ? <span className="text-3xl font-black text-indigo-600 dark:text-indigo-300">؟</span>
-          : active.kind==='number'
-            ? <span className="text-xl font-black tabular-nums text-slate-800 dark:text-white sm:text-2xl">{toPersianDigits(value??0)}</span>
-            : <PatternVisual index={i} kind={active.kind}/>}
+          : customMode
+            ? <span className="max-w-full break-words text-center text-lg font-black text-slate-800 dark:text-white sm:text-2xl">{customValue||'—'}</span>
+            : active.kind==='number'
+              ? <span className="text-xl font-black tabular-nums text-slate-800 dark:text-white sm:text-2xl">{toPersianDigits(value??0)}</span>
+              : <PatternVisual index={i} kind={active.kind}/>}
       </div>
       <span className="text-[9px] font-bold text-slate-400 sm:text-[10px]">{isMissing?'گام بعد':'گام '+toPersianDigits(i+1)}</span>
       {active.kind==='polygon'&&!isMissing&&<span className="text-[9px] text-slate-500">{toPersianDigits(i+3)} ضلع</span>}
@@ -178,14 +185,18 @@ export const PatternsLab:React.FC = () => {
         </div>
       </div>
 
+      <div className="rounded-2xl border border-indigo-200 bg-indigo-50/60 p-4 dark:border-indigo-900/70 dark:bg-indigo-950/20">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div><h4 className="text-xs font-black text-slate-800 dark:text-white">سازنده الگوی دلخواه</h4><p className="mt-1 text-[10px] text-slate-500">عنوان و عبارت‌های الگو را وارد کنید؛ پیش‌نمایش در فضای یادگیری به‌روز می‌شود.</p></div><button type="button" onClick={()=>setCustomMode(v=>!v)} className="rounded-xl bg-indigo-600 px-3 py-2 text-[10px] font-extrabold text-white">{customMode?'بازگشت به الگوهای آماده':'ساخت الگوی دلخواه'}</button></div>
+        {customMode&&<div className="grid gap-3 sm:grid-cols-2"><label className="block text-[10px] font-bold text-slate-600 dark:text-slate-300">عنوان الگو<input value={customTitle} onChange={e=>setCustomTitle(e.target.value)} maxLength={60} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs text-slate-800 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white" placeholder="مثلاً شمارش پنج‌تا پنج‌تا"/></label><label className="block text-[10px] font-bold text-slate-600 dark:text-slate-300">عبارت‌های الگو (با ویرگول جدا کنید)<textarea value={customItems} onChange={e=>setCustomItems(e.target.value)} rows={2} className="mt-1.5 w-full resize-y rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs leading-6 text-slate-800 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white" placeholder="۱، ۳، ۵، ۷، ۹، ۱۱"/></label><p className="text-[10px] leading-5 text-slate-500 sm:col-span-2">حداکثر ۶ مرحله نمایش داده می‌شود. برای الگوهای تصویری می‌توانید از نمادها و ایموجی‌ها هم استفاده کنید؛ مثل: 🔴، 🔵، 🔴، 🔵</p></div>}
+      </div>
       <Card className="overflow-hidden p-0">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-4 dark:border-slate-800 sm:px-5">
-          <div className="flex min-w-0 items-center gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-300"><Puzzle className="h-5 w-5"/></span><div className="min-w-0"><div className="truncate text-sm font-black text-slate-800 dark:text-white">{active.title}</div><p className="mt-1 text-[10px] text-slate-500">{active.description}</p></div></div>
+          <div className="flex min-w-0 items-center gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-300"><Puzzle className="h-5 w-5"/></span><div className="min-w-0"><div className="truncate text-sm font-black text-slate-800 dark:text-white">{customMode?customTitle:active.title}</div><p className="mt-1 text-[10px] text-slate-500">{customMode?'الگوی دلخواه ساخته‌شده توسط معلم':active.description}</p></div></div>
           <div className="flex shrink-0 items-center gap-2"><span className="rounded-lg bg-slate-100 px-2.5 py-1.5 text-[9px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{active.category}</span><span className="rounded-lg bg-indigo-50 px-2.5 py-1.5 text-[9px] font-bold text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300">{mode==='learn'?'حالت آموزش':'حالت تمرین'}</span></div>
         </div>
 
         <div ref={stageRef} className="space-y-4 bg-gradient-to-br from-slate-50 via-white to-indigo-50/70 p-3 dark:from-slate-950 dark:via-slate-950 dark:to-indigo-950/30 sm:space-y-5 sm:p-6">
-          <div className="flex items-center justify-between gap-2"><div className="text-[10px] font-extrabold text-slate-600 dark:text-slate-300">مسیر تغییر الگو</div><div className="text-[9px] text-slate-400">از راست به چپ دنبال کنید</div></div>
+          <div className="flex items-center justify-between gap-2"><div className="text-[10px] font-extrabold text-slate-600 dark:text-slate-300">{customMode?'پیش‌نمایش الگوی شما':'مسیر تغییر الگو'}</div><div className="text-[9px] text-slate-400">از راست به چپ دنبال کنید</div></div>
           <div dir="rtl" className="grid grid-cols-3 gap-2 sm:grid-cols-6 sm:gap-3">{Array.from({length:6},(_,i)=>tile(i))}</div>
           {mode==='learn'&&showRule&&<div className="rounded-2xl border border-indigo-100 bg-white/90 p-4 dark:border-indigo-900/70 dark:bg-slate-900/90"><div className="flex items-center gap-2 text-[10px] font-extrabold text-indigo-700 dark:text-indigo-300"><Lightbulb className="h-4 w-4"/>قانون این الگو</div><p className="mt-2 text-sm font-black leading-7 text-slate-800 dark:text-slate-100">{active.rule}</p></div>}
           {mode==='learn'&&<div className="rounded-2xl border border-slate-200/80 bg-white/70 p-4 dark:border-slate-800 dark:bg-slate-900/60"><div className="text-[10px] font-extrabold text-slate-700 dark:text-slate-200">چطور الگو را کشف کنیم؟</div><p className="mt-1.5 text-xs leading-6 text-slate-600 dark:text-slate-300">{active.explanation}</p></div>}
