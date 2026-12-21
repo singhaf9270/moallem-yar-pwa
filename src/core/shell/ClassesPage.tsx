@@ -48,6 +48,9 @@ export const ClassesPage: React.FC = () => {
   const [editStudentName, setEditStudentName] = useState('');
   const [editSeatCode, setEditSeatCode] = useState('');
   const [editPhone, setEditPhone] = useState('');
+  const [editFatherName, setEditFatherName] = useState('');
+  const [editNationalId, setEditNationalId] = useState('');
+  const [editBirthDate, setEditBirthDate] = useState('');
   const [editNotes, setEditNotes] = useState('');
 
   const resetClassForm = () => {
@@ -139,6 +142,9 @@ export const ClassesPage: React.FC = () => {
     setEditStudentName(stu.fullName);
     setEditSeatCode(stu.seatCode ?? '');
     setEditPhone(stu.parentPhone ?? '');
+    setEditFatherName(stu.fatherName ?? '');
+    setEditNationalId(stu.nationalId ?? '');
+    setEditBirthDate(stu.birthDate ?? '');
     setEditNotes(stu.notes ?? '');
     setProfileTab('info');
   };
@@ -150,6 +156,9 @@ export const ClassesPage: React.FC = () => {
       fullName: editStudentName.trim() || selectedStudent.fullName,
       seatCode: editSeatCode.trim(),
       parentPhone: editPhone.trim(),
+      fatherName: editFatherName.trim(),
+      nationalId: editNationalId.replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).trim(),
+      birthDate: editBirthDate.trim(),
       notes: editNotes.trim(),
       updatedAt: Date.now(),
     };
@@ -498,6 +507,27 @@ export const ClassesPage: React.FC = () => {
                 <div>
                   <label className="mb-1 block text-xs font-bold">نام و نام خانوادگی دانش‌آموز</label>
                   <input type="text" value={editStudentName} onChange={(e) => setEditStudentName(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800" />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-bold">نام پدر</label>
+                  <input type="text" value={editFatherName} onChange={(e) => setEditFatherName(e.target.value)}
+                    autoComplete="off" placeholder="نام و نام خانوادگی پدر"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800" />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-bold">کد ملی</label>
+                  <input type="password" inputMode="numeric" dir="ltr" maxLength={10} value={editNationalId}
+                    onChange={(e) => setEditNationalId(e.target.value.replace(/[^0-9۰-۹٠-٩]/g, '').slice(0, 10))}
+                    autoComplete="off" placeholder="••••••••••"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm tracking-widest outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800" />
+                  <p className="mt-1 text-[10px] text-slate-500">برای حفظ حریم خصوصی، کد ملی هنگام ویرایش به‌صورت مخفی نمایش داده می‌شود.</p>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-bold">تاریخ تولد (شمسی)</label>
+                  <input type="text" inputMode="numeric" dir="ltr" value={editBirthDate}
+                    onChange={(e) => setEditBirthDate(e.target.value.replace(/[^0-9۰-۹٠-٩/\-]/g, '').slice(0, 10))}
+                    placeholder="۱۳۹۰/۰۵/۲۱"
                     className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800" />
                 </div>
                 <div>
