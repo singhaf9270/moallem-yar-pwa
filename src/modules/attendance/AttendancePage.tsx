@@ -22,6 +22,7 @@ import {
 import {
   formatJalaliFull,
   matchStudentName,
+  toEnglishDigits,
   toPersianDigits,
 } from '../../sdk/jalali';
 import { shareOrCopyText } from '../../sdk/export';
@@ -78,7 +79,10 @@ export const AttendancePage: React.FC = () => {
       if (!rec.studentId) continue;
       const item = map.get(rec.studentId) ?? { present: 0, absent: 0, late: 0, excused: 0, total: 0 };
       const status = (rec.payload.status as AttendanceStatus) || 'present';
-      if (status in item && status !== 'total') item[status]++;
+      if (status === 'present') item.present++;
+      else if (status === 'absent') item.absent++;
+      else if (status === 'late') item.late++;
+      else if (status === 'excused') item.excused++;
       item.total++;
       map.set(rec.studentId, item);
     }
