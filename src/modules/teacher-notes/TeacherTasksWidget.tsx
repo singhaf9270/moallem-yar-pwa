@@ -35,7 +35,7 @@ export const TeacherTasksWidget: React.FC<{ classId?: string }> = () => {
             onClick={() =>
               saveModuleRecord({ ...t, payload: { ...t.payload, done: true } })
             }
-            className="flex w-full items-center gap-2 rounded-xl bg-white px-3 py-2 text-right text-xs font-bold shadow-xs hover:bg-sky-50 dark:bg-slate-900"
+            className="flex w-full items-center gap-2 rounded-xl bg-white px-3 py-2 text-right text-xs font-bold shadow-sm hover:bg-sky-50 dark:bg-slate-900"
           >
             <Circle className="h-4 w-4 shrink-0 text-sky-500" />
             <span className="truncate">{String(t.payload.title)}</span>

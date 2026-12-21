@@ -47,7 +47,7 @@ export const PacingAlertWidget: React.FC<{ classId?: string }> = ({ classId }) =
           return (
             <div
               key={item.id}
-              className="rounded-xl bg-white p-3 text-xs shadow-xs dark:bg-slate-900"
+              className="rounded-xl bg-white p-3 text-xs shadow-sm dark:bg-slate-900"
             >
               <div className="flex items-center justify-between gap-1 font-extrabold">
                 <span className="truncate">{item.title}</span>

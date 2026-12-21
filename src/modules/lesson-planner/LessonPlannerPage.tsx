@@ -141,6 +141,14 @@ export const LessonPlannerPage: React.FC = () => {
     }
   }, [currentPeriod?.id, selectedDateJalali, activeClassId, activeClass?.subject]);
 
+  // تکالیف مربوط به زنگ فعال (یا تکالیف بدون زنگ در همان روز)
+  const periodAssignments = useMemo(() => {
+    if (!currentPeriod) return dayAssignments;
+    return dayAssignments.filter(
+      (hw) => hw.payload.periodId === currentPeriod.id || !hw.payload.periodId
+    );
+  }, [dayAssignments, currentPeriod]);
+
   if (!activeClass) return <NoClassEmptyState />;
 
   const handleCreatePeriod = async (subj: string) => {
@@ -308,14 +316,6 @@ export const LessonPlannerPage: React.FC = () => {
     );
   };
 
-  // تکالیف مربوط به زنگ فعال (یا تکالیف بدون زنگ در همان روز)
-  const periodAssignments = useMemo(() => {
-    if (!currentPeriod) return dayAssignments;
-    return dayAssignments.filter(
-      (hw) => hw.payload.periodId === currentPeriod.id || !hw.payload.periodId
-    );
-  }, [dayAssignments, currentPeriod]);
-
   // ساخت متن کامل خلاصه کل زنگ‌های امروز (فقط تکالیف عمومی کلاس برای حفظ حریم خصوصی تکالیف اختصاصی)
   const handleShareDailyText = async () => {
     if (currentPeriod) await handleSavePeriod();
@@ -434,7 +434,7 @@ export const LessonPlannerPage: React.FC = () => {
                 {assignedStudents.map((s) => (
                   <span
                     key={s.id}
-                    className="rounded-lg bg-white px-2 py-0.5 text-[11px] font-bold text-violet-700 shadow-xs dark:bg-slate-900 dark:text-violet-300"
+                    className="rounded-lg bg-white px-2 py-0.5 text-[11px] font-bold text-violet-700 shadow-sm dark:bg-slate-900 dark:text-violet-300"
                   >
                     {s.fullName}
                   </span>
@@ -1005,7 +1005,7 @@ export const LessonPlannerPage: React.FC = () => {
                         onClick={() => toggleTargetStudent(stu.id)}
                         className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
                           picked
-                            ? 'bg-violet-600 text-white shadow-xs'
+                            ? 'bg-violet-600 text-white shadow-sm'
                             : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
                         }`}
                       >

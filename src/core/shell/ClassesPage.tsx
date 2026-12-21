@@ -269,7 +269,7 @@ export const ClassesPage: React.FC = () => {
                   className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5 text-right transition hover:border-blue-300 hover:bg-white dark:border-slate-800 dark:bg-slate-800/50 dark:hover:border-blue-800"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white text-xs font-bold text-slate-600 shadow-xs dark:bg-slate-900 dark:text-slate-300">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white text-xs font-bold text-slate-600 shadow-sm dark:bg-slate-900 dark:text-slate-300">
                       {toPersianDigits(stu.seatCode || idx + 1)}
                     </span>
                     <div className="min-w-0">

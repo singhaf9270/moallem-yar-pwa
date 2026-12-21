@@ -415,7 +415,7 @@ export const ReportCardPage: React.FC = () => {
               className={`rounded-3xl bg-gradient-to-br ${activeTheme.outer} p-3 shadow-xl`}
             >
               <div className="rounded-2xl border-4 border-double border-amber-200/70 bg-white p-8 text-center text-slate-900">
-                <div className="mx-auto mb-3 inline-flex items-center gap-1.5 rounded-full px-4 py-1 text-xs font-extrabold tracking-wide shadow-xs">
+                <div className="mx-auto mb-3 inline-flex items-center gap-1.5 rounded-full px-4 py-1 text-xs font-extrabold tracking-wide shadow-sm">
                   <span className={`rounded-full px-3 py-1 ${activeTheme.badge}`}>
                     🏆 لوح تقدیر و تشویق
                   </span>

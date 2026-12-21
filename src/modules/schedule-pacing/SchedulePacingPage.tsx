@@ -363,7 +363,7 @@ export const SchedulePacingPage: React.FC = () => {
                         {/* نشانگر صفحه هدف امروز */}
                         <div
                           className="absolute bottom-0 top-0 w-1 bg-slate-900 dark:bg-white"
-                          style={{ right: `${activeAnalysis.expectedPct}%` }}
+                          style={{ right: `min(calc(100% - 4px), ${activeAnalysis.expectedPct}%)` }}
                           title={`هدف امروز: صفحه ${toPersianDigits(activeAnalysis.expectedPage)}`}
                         />
                       </div>

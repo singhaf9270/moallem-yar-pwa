@@ -44,7 +44,7 @@ export const EarlyWarningWidget: React.FC<{ classId?: string }> = ({ classId }) 
         {alertRows.map((r) => (
           <div
             key={r.student.id}
-            className="rounded-xl bg-white px-3 py-1.5 text-xs shadow-xs dark:bg-slate-900"
+            className="rounded-xl bg-white px-3 py-1.5 text-xs shadow-sm dark:bg-slate-900"
           >
             <span className="font-extrabold">{r.student.fullName}: </span>
             <span className="text-rose-600 dark:text-rose-400">

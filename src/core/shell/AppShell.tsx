@@ -79,7 +79,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               onClick={() => navigate('/')}
               className="flex shrink-0 items-center gap-2"
             >
-              <img src="./favicon.svg" alt="معلم‌یار" className="h-8 w-8 rounded-xl shadow-xs" />
+              <img src="./favicon.svg" alt="معلم‌یار" className="h-8 w-8 rounded-xl shadow-sm" />
               <span className="hidden text-base font-black tracking-tight sm:inline">معلم‌یار</span>
             </button>
 

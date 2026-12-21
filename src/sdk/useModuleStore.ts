@@ -45,6 +45,8 @@ export async function saveModuleRecord(
   record: Omit<ModuleRecord, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt'> & {
     id?: string;
     createdAt?: number;
+    updatedAt?: number;
+    deletedAt?: number | null;
   }
 ): Promise<string> {
   const now = Date.now();
