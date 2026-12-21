@@ -52,7 +52,7 @@ export const PatternsLab:React.FC = () => {
  const active=PATTERNS.find(p=>p.id===activeId)??PATTERNS[0];
  const sequence=active.sequence?.(6)??[];
  const nextNumber=active.sequence?.(6)?.[5];
- const nextLabel=active.kind==='shapes'?['دایره','مثلث','مربع','لوزی'][5%4]:active.kind==='colors'?['آبی','بنفش','سبز'][5%3]:active.kind==='polygon'?'شش‌ضلعی':active.kind==='dots'?'۱۵ نقطه':active.kind==='symmetry'?'ادامه قرینه‌ها':String(nextNumber??'');
+ const nextLabel=active.kind==='shapes'?['دایره','مثلث','مربع','لوزی'][5%4]:active.kind==='colors'?['آبی','بنفش','سبز'][5%3]:active.kind==='polygon'?'هشت‌ضلعی':active.kind==='dots'?'۲۱ نقطه':active.kind==='symmetry'?'ادامه قرینه‌ها':String(nextNumber??'');
  const choose=(id:string)=>{setActiveId(id);setShowAnswer(false);setShowRule(true);};
  const sendPresenter=async()=>{if(!stageRef.current)return;try{const imageDataUrl=await toPng(stageRef.current,{pixelRatio:2,backgroundColor:'#ffffff'});broadcastToPresenter({kind:'whiteboard',className:activeClass?.name,title:'الگوشناسی هوشمند — '+active.title,data:{imageDataUrl}});notify('الگو برای نمایش روی پرده ارسال شد.','success');}catch{notify('ساخت تصویر برای ارائه با خطا روبه‌رو شد.','error');}};
  const saveImage=async()=>{if(!stageRef.current)return;const result=await exportElementToPng(stageRef.current,'الگوشناسی-معلم-یار.png',false);notify(result==='shared'?'تصویر آماده اشتراک‌گذاری است.':'تصویر الگو ذخیره شد.','success');};
