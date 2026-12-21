@@ -6,6 +6,7 @@ import {
   Trash2,
   ThumbsUp,
   ThumbsDown,
+  Pencil,
 } from 'lucide-react';
 import { useApp } from '../../core/context/AppContext';
 import {
@@ -35,6 +36,7 @@ export const GradebookPage: React.FC = () => {
   const [colTitle, setColTitle] = useState('');
   const [colWeight, setColWeight] = useState('1');
   const [colMax, setColMax] = useState('20');
+  const [editingColId, setEditingColId] = useState<string | null>(null);
   const [selectedColId, setSelectedColId] = useState<string>('');
   const inputRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
@@ -90,10 +92,27 @@ export const GradebookPage: React.FC = () => {
 
   const isDescriptive = activeClass.gradingMode === 'descriptive';
 
+  const openEditColumn = (col: (typeof columns)[number]) => {
+    setEditingColId(col.id);
+    setColTitle(String(col.payload.title ?? ''));
+    setColWeight(String(col.payload.weight ?? 1));
+    setColMax(String(col.payload.maxScore ?? 20));
+    setAddColOpen(true);
+  };
+
+  const closeColumnModal = () => {
+    setAddColOpen(false);
+    setEditingColId(null);
+    setColTitle('');
+    setColWeight('1');
+    setColMax('20');
+  };
+
   const handleAddColumn = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!colTitle.trim()) return;
     const id = await saveModuleRecord({
+      ...(editingColId ? { id: editingColId } : {}),
       moduleId: 'gradebook',
       classId: activeClassId,
       dateJalali: todayJalali(),
@@ -105,10 +124,8 @@ export const GradebookPage: React.FC = () => {
       },
     });
     setSelectedColId(id);
-    setColTitle('');
-    setColWeight('1');
-    setAddColOpen(false);
-    notify('ستون ارزشیابی جدید ساخته شد.', 'success');
+    closeColumnModal();
+    notify(editingColId ? 'مشخصات ستون ارزشیابی اصلاح شد.' : 'ستون ارزشیابی جدید ساخته شد.', 'success');
   };
 
   const handleDeleteColumn = async (colId: string) => {
@@ -205,7 +222,7 @@ export const GradebookPage: React.FC = () => {
         <div className="flex gap-2">
           <button
             type="button"
-            onClick={() => setAddColOpen(true)}
+            onClick={() => { setEditingColId(null); setColTitle(''); setColWeight('1'); setColMax('20'); setAddColOpen(true); }}
             className="flex items-center gap-1.5 rounded-xl bg-blue-600 px-3 py-2 text-xs font-bold text-white hover:bg-blue-700"
           >
             <Plus className="h-4 w-4" />
@@ -358,7 +375,7 @@ export const GradebookPage: React.FC = () => {
                           entry?.numericValue !== undefined ? String(entry.numericValue) : ''
                         }
                         key={`${stu.id}-${activeCol.id}-${entry?.numericValue ?? 'empty'}`}
-                        placeholder={`۰ تا ${toPersianDigits(Number(activeCol.payload.maxScore ?? 20))}`}
+                        aria-label={`ویرایش نمره ${stu.fullName} در ${String(activeCol.payload.title)}`}\n                        title="برای اصلاح نمره، مقدار را تغییر دهید و از کادر خارج شوید"\n                        placeholder={`۰ تا ${toPersianDigits(Number(activeCol.payload.maxScore ?? 20))}`}
                         className={`w-24 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-center text-sm font-bold outline-none focus:border-blue-500 focus:bg-white dark:border-slate-700 dark:bg-slate-800 ${
                           privacyShield ? 'blur-sm' : ''
                         }`}
@@ -396,7 +413,7 @@ export const GradebookPage: React.FC = () => {
       <Modal
         open={addColOpen}
         onClose={() => setAddColOpen(false)}
-        title="ساخت ستون ارزشیابی جدید"
+        title={editingColId ? 'ویرایش ستون ارزشیابی' : 'ساخت ستون ارزشیابی جدید'}
       >
         <form onSubmit={handleAddColumn} className="space-y-3">
           <div>
@@ -438,7 +455,7 @@ export const GradebookPage: React.FC = () => {
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"
-              onClick={() => setAddColOpen(false)}
+              onClick={closeColumnModal}
               className="rounded-xl px-4 py-2 text-xs font-semibold text-slate-600"
             >
               انصراف
@@ -447,7 +464,7 @@ export const GradebookPage: React.FC = () => {
               type="submit"
               className="rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700"
             >
-              ایجاد ستون
+              {editingColId ? 'ذخیره تغییرات' : 'ایجاد ستون'}
             </button>
           </div>
         </form>
