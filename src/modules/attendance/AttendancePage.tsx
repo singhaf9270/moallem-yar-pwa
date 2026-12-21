@@ -8,6 +8,7 @@ import {
   UserCheck,
   X,
   CheckCheck,
+  Pencil,
 } from 'lucide-react';
 import { useApp } from '../../core/context/AppContext';
 import { saveModuleRecord, useModuleRecords } from '../../sdk/useModuleStore';
@@ -64,6 +65,25 @@ export const AttendancePage: React.FC = () => {
   const [pasteOpen, setPasteOpen] = useState(false);
   const [pasteText, setPasteText] = useState('');
   const [unmatchedPreview, setUnmatchedPreview] = useState<string[]>([]);
+  const [reportMonth, setReportMonth] = useState(selectedDateJalali.slice(0, 7));
+
+  const allAttendanceRecords = useModuleRecords('attendance', activeClassId);
+  const monthlyRecords = useMemo(
+    () => allAttendanceRecords.filter((r) => r.type === 'daily' && (r.dateJalali ?? '').startsWith(reportMonth)),
+    [allAttendanceRecords, reportMonth]
+  );
+  const monthlyByStudent = useMemo(() => {
+    const map = new Map<string, { present: number; absent: number; late: number; excused: number; total: number }>();
+    for (const rec of monthlyRecords) {
+      if (!rec.studentId) continue;
+      const item = map.get(rec.studentId) ?? { present: 0, absent: 0, late: 0, excused: 0, total: 0 };
+      const status = (rec.payload.status as AttendanceStatus) || 'present';
+      if (status in item && status !== 'total') item[status]++;
+      item.total++;
+      map.set(rec.studentId, item);
+    }
+    return map;
+  }, [monthlyRecords]);
 
   const dayRecords = useModuleRecords('attendance', activeClassId, {
     dateJalali: selectedDateJalali,
@@ -319,6 +339,31 @@ export const AttendancePage: React.FC = () => {
           })}
         </div>
       )}
+
+      {/* گزارش ماهانه حضور و غیاب */}
+      <Card className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-extrabold">گزارش ماهانه کلاس</h2>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">تعداد غیبت، تأخیر و حضور هر دانش‌آموز در ماه انتخاب‌شده</p>
+          </div>
+          <label className="flex items-center gap-2 text-xs font-semibold">
+            ماه شمسی
+            <input type="text" dir="ltr" value={reportMonth} onChange={(e) => setReportMonth(toEnglishDigits(e.target.value).replace(/[^0-9/]/g, '').slice(0, 7))} placeholder="۱۴۰۵/۰۹" className="w-24 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-center dark:border-slate-700 dark:bg-slate-800" />
+          </label>
+        </div>
+        {monthlyRecords.length === 0 ? (
+          <p className="rounded-xl bg-slate-50 p-4 text-center text-xs text-slate-500 dark:bg-slate-800">برای این ماه هنوز سابقه‌ای ثبت نشده است.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[520px] text-xs">
+              <thead><tr className="border-b border-slate-200 text-slate-500 dark:border-slate-700"><th className="p-2 text-right">دانش‌آموز</th><th className="p-2">حضور</th><th className="p-2">غیبت</th><th className="p-2">تأخیر</th><th className="p-2">موجه</th><th className="p-2">جلسه ثبت‌شده</th></tr></thead>
+              <tbody>{activeStudents.map((stu, idx) => { const stat = monthlyByStudent.get(stu.id) ?? { present: 0, absent: 0, late: 0, excused: 0, total: 0 }; return <tr key={stu.id} className="border-b border-slate-100 last:border-0 dark:border-slate-800"><td className="p-2 font-semibold">{toPersianDigits(stu.seatCode || idx + 1)}. {stu.fullName}</td><td className="p-2 text-center text-emerald-600">{toPersianDigits(stat.present)}</td><td className="p-2 text-center font-extrabold text-rose-600">{toPersianDigits(stat.absent)}</td><td className="p-2 text-center text-amber-600">{toPersianDigits(stat.late)}</td><td className="p-2 text-center text-sky-600">{toPersianDigits(stat.excused)}</td><td className="p-2 text-center">{toPersianDigits(stat.total)}</td></tr>; })}</tbody>
+            </table>
+          </div>
+        )}
+        <p className="text-[10px] text-slate-400">فقط روزهایی محاسبه می‌شوند که برای دانش‌آموز وضعیت حضور و غیاب ثبت شده باشد.</p>
+      </Card>
 
       {/* مودال تطبیق هوشمند کلاس مجازی */}
       <Modal
