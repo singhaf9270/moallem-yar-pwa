@@ -140,6 +140,7 @@ export const SchedulePacingPage: React.FC = () => {
     };
 
     const id = await saveModuleRecord({
+      ...(editingBookId ? { id: editingBookId } : {}),
       moduleId: 'schedule-pacing',
       classId: activeClassId,
       type: 'smart-book',
@@ -282,7 +283,7 @@ export const SchedulePacingPage: React.FC = () => {
                   </p>
                   <button
                     type="button"
-                    onClick={() => setAddBookOpen(true)}
+                    onClick={() => { setEditingBookId(null); setBookTitle(''); setBookTotalPages('140'); setBookChapterCount('7'); setBookChapterNamesText(''); setBookStartDate(defaultDates.start); setBookEndDate(defaultDates.end); setBookCurrentPage('0'); setAddBookOpen(true); }}
                     className="rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-indigo-700"
                   >
                     ساخت اولین بودجه‌بندی هوشمند
@@ -753,7 +754,7 @@ export const SchedulePacingPage: React.FC = () => {
               type="submit"
               className="rounded-xl bg-indigo-600 px-5 py-2 text-xs font-bold text-white hover:bg-indigo-700"
             >
-              ساخت بودجه‌بندی هوشمند
+              {editingBookId ? 'ذخیره تغییرات' : 'ساخت بودجه‌بندی هوشمند'}
             </button>
           </div>
         </form>
