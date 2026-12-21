@@ -1,5 +1,5 @@
 import { lazy } from 'react';
-import type { ToolModule } from '../../core/types/module';
+import type { StudentSummaryMetric, ToolModule } from '../../core/types/module';
 import { db } from '../../core/db/database';
 import { toPersianDigits } from '../../sdk/jalali';
 
@@ -42,7 +42,7 @@ export const gradebookModule: ToolModule = {
       }
     }
 
-    const metrics = [];
+    const metrics: StudentSummaryMetric[] = [];
     if (totalW > 0) {
       const avg = Number((sum / totalW).toFixed(2));
       metrics.push({

@@ -13,6 +13,9 @@ import {
   LayoutGrid,
   PenTool,
   CalendarDays,
+  HeartHandshake,
+  ListChecks,
+  CheckSquare,
 } from 'lucide-react';
 
 const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -29,6 +32,9 @@ const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   LayoutGrid,
   PenTool,
   CalendarDays,
+  HeartHandshake,
+  ListChecks,
+  CheckSquare,
 };
 
 export const ModuleIcon: React.FC<{ name: string; className?: string }> = ({

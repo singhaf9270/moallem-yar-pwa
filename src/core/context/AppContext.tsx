@@ -72,7 +72,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
   const [enabledModuleIds, setEnabledModuleIds] = useState<string[]>(() => {
     try {
-      const raw = localStorage.getItem('my_enabled_modules_v2');
+      const raw = localStorage.getItem('my_enabled_modules_v3');
       return raw ? JSON.parse(raw) : DEFAULT_ENABLED;
     } catch {
       return DEFAULT_ENABLED;
@@ -177,7 +177,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const toggleModuleEnabled = useCallback((id: string) => {
     setEnabledModuleIds((prev) => {
       const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
-      localStorage.setItem('my_enabled_modules_v2', JSON.stringify(next));
+      localStorage.setItem('my_enabled_modules_v3', JSON.stringify(next));
       return next;
     });
   }, []);

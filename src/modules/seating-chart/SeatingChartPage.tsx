@@ -27,7 +27,6 @@ type SeatingConfig = {
   seats: Record<string, string>; // key: "r-c" -> studentId
 };
 
-
 export const SeatingChartPage: React.FC = () => {
   const { activeClass, activeClassId, activeStudents, selectedDateJalali, notify } = useApp();
   const [mode, setMode] = useState<'action' | 'arrange'>('action');
@@ -72,7 +71,7 @@ export const SeatingChartPage: React.FC = () => {
   if (!activeClass) return <NoClassEmptyState />;
 
   const saveConfig = async (next: SeatingConfig) => {
-    await saveModuleSetting(settingKey, 'seating-chart', next as unknown as Record<string, unknown>);
+    await saveModuleSetting(settingKey, 'seating-chart', next);
   };
 
   const assignedIds = new Set(Object.values(config.seats));
