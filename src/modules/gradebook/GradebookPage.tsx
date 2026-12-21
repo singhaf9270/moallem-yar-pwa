@@ -375,7 +375,9 @@ export const GradebookPage: React.FC = () => {
                           entry?.numericValue !== undefined ? String(entry.numericValue) : ''
                         }
                         key={`${stu.id}-${activeCol.id}-${entry?.numericValue ?? 'empty'}`}
-                        aria-label={`ویرایش نمره ${stu.fullName} در ${String(activeCol.payload.title)}`}\n                        title="برای اصلاح نمره، مقدار را تغییر دهید و از کادر خارج شوید"\n                        placeholder={`۰ تا ${toPersianDigits(Number(activeCol.payload.maxScore ?? 20))}`}
+                        aria-label={`ویرایش نمره ${stu.fullName} در ${String(activeCol.payload.title)}`}
+                        title="برای اصلاح نمره، مقدار را تغییر دهید و از کادر خارج شوید"
+                        placeholder={`۰ تا ${toPersianDigits(Number(activeCol.payload.maxScore ?? 20))}`}
                         className={`w-24 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-center text-sm font-bold outline-none focus:border-blue-500 focus:bg-white dark:border-slate-700 dark:bg-slate-800 ${
                           privacyShield ? 'blur-sm' : ''
                         }`}
