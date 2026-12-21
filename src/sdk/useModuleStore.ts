@@ -72,15 +72,15 @@ export async function softDeleteModuleRecord(id: string): Promise<void> {
   await incrementChangeCounter();
 }
 
-export function useModuleSetting<T extends Record<string, unknown>>(
+export function useModuleSetting<T extends object>(
   settingId: string,
   defaultValue: T
 ): T {
   const rec = useLiveQuery(() => db.moduleSettings.get(settingId), [settingId]);
-  return (rec?.value as T) ?? defaultValue;
+  return (rec?.value as unknown as T) ?? defaultValue;
 }
 
-export async function saveModuleSetting<T extends Record<string, unknown>>(
+export async function saveModuleSetting<T extends object>(
   settingId: string,
   moduleId: string,
   value: T
@@ -88,7 +88,7 @@ export async function saveModuleSetting<T extends Record<string, unknown>>(
   await db.moduleSettings.put({
     id: settingId,
     moduleId,
-    value,
+    value: value as unknown as Record<string, unknown>,
     updatedAt: Date.now(),
   });
 }
