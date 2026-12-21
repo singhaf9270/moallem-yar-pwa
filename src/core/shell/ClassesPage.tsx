@@ -86,14 +86,24 @@ export const ClassesPage: React.FC = () => {
   };
 
   const handleDeleteClass = async (id: string) => {
-    if (!confirm('این کلاس و لیست آن حذف شود؟')) return;
+    if (!confirm('این کلاس، دانش‌آموزان و سوابق آموزشی وابسته به آن حذف شوند؟')) return;
     const existing = await db.classes.get(id);
-    if (existing) {
-      await db.classes.put({ ...existing, deletedAt: Date.now(), updatedAt: Date.now() });
-      await incrementChangeCounter();
-      eventBus.emit('class:deleted', { classId: id });
-      notify('کلاس حذف شد.', 'info');
-    }
+    if (!existing) return;
+    const now = Date.now();
+    await db.transaction('rw', db.classes, db.students, db.moduleRecords, async () => {
+      const students = await db.students.where('classId').equals(id).toArray();
+      const records = await db.moduleRecords.where('classId').equals(id).toArray();
+      await db.classes.put({ ...existing, deletedAt: now, updatedAt: now });
+      if (students.length) {
+        await db.students.bulkPut(students.map((student) => ({ ...student, deletedAt: now, updatedAt: now })));
+      }
+      if (records.length) {
+        await db.moduleRecords.bulkPut(records.map((record) => ({ ...record, deletedAt: now, updatedAt: now })));
+      }
+    });
+    await incrementChangeCounter();
+    eventBus.emit('class:deleted', { classId: id });
+    notify('کلاس و سوابق وابسته به آن حذف شدند.', 'info');
   };
 
   const handleBulkAddStudents = async (e: React.FormEvent) => {
