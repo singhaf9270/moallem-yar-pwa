@@ -157,11 +157,11 @@ export const ClassesPage: React.FC = () => {
     if (!selectedStudent) return;
     const normalizedNationalId = normalizeDigits(editNationalId).trim();
     const normalizedBirthDate = normalizeDigits(editBirthDate).replace(/-/g, '/').trim();
-    if (normalizedNationalId && !/^\\d{10}$/.test(normalizedNationalId)) {
+    if (normalizedNationalId && !/^\d{10}$/.test(normalizedNationalId)) {
       notify('کد ملی باید دقیقاً ۱۰ رقم باشد.', 'warn');
       return;
     }
-    if (normalizedBirthDate && !/^\\d{4}\\/(0[1-9]|1[0-2])\\/(0[1-9]|[12]\\d|3[01])$/.test(normalizedBirthDate)) {
+    if (normalizedBirthDate && !/^\d{4}\/(0[1-9]|1[0-2])\/(0[1-9]|[12]\d|3[01])$/.test(normalizedBirthDate)) {
       notify('تاریخ تولد را به شکل سال/ماه/روز شمسی وارد کنید؛ مانند ۱۳۹۰/۰۵/۲۱.', 'warn');
       return;
     }
