@@ -21,11 +21,12 @@ import { Card, Modal, NoClassEmptyState } from '../../sdk/ui/Primitives';
 import { toPersianDigits, todayJalali } from '../../sdk/jalali';
 import { eventBus } from '../../core/event-bus/eventBus';
 
-type SeatingConfig {
+type SeatingConfig = {
   rows: number;
   cols: number;
   seats: Record<string, string>; // key: "r-c" -> studentId
-}
+};
+
 
 export const SeatingChartPage: React.FC = () => {
   const { activeClass, activeClassId, activeStudents, selectedDateJalali, notify } = useApp();
