@@ -98,7 +98,7 @@ export const PresenterPage: React.FC = () => {
               </div>
             </section>
           );
-        })()}}
+        })()}
 
         {payload.kind === 'groups' && (() => {
           const groups = (payload.data?.groups as string[][]) ?? [];
