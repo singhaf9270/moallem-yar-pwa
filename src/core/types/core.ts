@@ -4,13 +4,13 @@ export type GradingMode = 'numeric' | 'descriptive';
 
 export interface ClassRoom {
   id: string;
-  name: string;               // مثلاً: ریاضی نهم - کلاس ۹۰۱
-  gradeLevel: string;         // مثلاً: پایه نهم
-  subject: string;            // مثلاً: ریاضی
-  gradingMode: GradingMode;   // عددی (۰ تا ۲۰) یا توصیفی
-  color: string;              // رنگ کارت کلاس
-  scheduleText?: string;      // مثلاً: یکشنبه و سه‌شنبه زنگ ۲
-  virtualRoomUrl?: string;    // لینک کلاس مجازی (اسکای‌روم، میت، شاد و...)
+  name: string;
+  gradeLevel: string;
+  subject: string;
+  gradingMode: GradingMode;
+  color: string;
+  scheduleText?: string;
+  virtualRoomUrl?: string;
   archived?: boolean;
   createdAt: number;
   updatedAt: number;
@@ -21,9 +21,9 @@ export interface Student {
   id: string;
   classId: string;
   fullName: string;
-  seatCode?: string;          // شماره ردیف یا کد دانش‌آموز
-  parentPhone?: string;       // شماره ولی (محافظت‌شده با Privacy Shield)
-  notes?: string;             // یادداشت رفتاری و آموزشی
+  seatCode?: string;
+  parentPhone?: string;
+  notes?: string;
   tags?: string[];
   createdAt: number;
   updatedAt: number;
@@ -35,7 +35,7 @@ export interface ModuleRecord {
   moduleId: string;
   classId: string;
   studentId?: string;
-  dateJalali?: string;        // فرمت YYYY/MM/DD شمسی
+  dateJalali?: string;
   type: string;
   payload: Record<string, unknown>;
   createdAt: number;
@@ -44,7 +44,7 @@ export interface ModuleRecord {
 }
 
 export interface ModuleSetting {
-  id: string;                 // moduleId یا moduleId:classId
+  id: string;
   moduleId: string;
   value: Record<string, unknown>;
   updatedAt: number;
@@ -57,7 +57,7 @@ export interface AppSettingRecord {
 }
 
 export interface PresenterPayload {
-  kind: 'idle' | 'picker' | 'timer' | 'groups' | 'banner' | 'clear';
+  kind: 'idle' | 'picker' | 'timer' | 'groups' | 'whiteboard' | 'status' | 'banner' | 'clear';
   className?: string;
   title?: string;
   subtitle?: string;

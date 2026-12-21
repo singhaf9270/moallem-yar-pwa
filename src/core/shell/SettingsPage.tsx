@@ -22,6 +22,7 @@ import {
 } from '../backup/backupService';
 import { Card, Modal } from '../../sdk/ui/Primitives';
 import { formatTimeAgoFa, toPersianDigits } from '../../sdk/jalali';
+import { CreatorSupportSection } from './CreatorSupportSection';
 
 export const SettingsPage: React.FC = () => {
   const {
@@ -45,9 +46,7 @@ export const SettingsPage: React.FC = () => {
   const handleBackup = async (share: boolean) => {
     const res = await exportBackupFile(share);
     notify(
-      res === 'shared'
-        ? 'پشتیبان ارسال شد.'
-        : 'فایل پشتیبان (.json) دانلود شد.',
+      res === 'shared' ? 'پشتیبان ارسال شد.' : 'فایل پشتیبان (.json) دانلود شد.',
       'success'
     );
   };
@@ -158,7 +157,7 @@ export const SettingsPage: React.FC = () => {
             className="flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-blue-700"
           >
             <Download className="h-4 w-4" />
-            پشتیبان‌گیری و ارسال (تلگرام/ایتا/فایل)
+            پشتیبان‌گیری و ارسال (بله/تلگرام/فایل)
           </button>
           <button
             type="button"
@@ -187,7 +186,9 @@ export const SettingsPage: React.FC = () => {
 
       {/* مدیریت ماژول‌ها */}
       <Card className="space-y-3">
-        <div className="text-sm font-extrabold">مدیریت ماژول‌های نصب‌شده</div>
+        <div className="text-sm font-extrabold">
+          مدیریت ماژول‌های نصب‌شده ({toPersianDigits(MODULES.length)} ابزار)
+        </div>
         <p className="text-xs text-slate-500">
           ابزارهایی را که فعلاً استفاده نمی‌کنید غیرفعال کنید تا محیط برنامه کاملاً خلوت بماند (اطلاعات آن‌ها پاک نمی‌شود).
         </p>
@@ -195,7 +196,7 @@ export const SettingsPage: React.FC = () => {
           {MODULES.map((mod) => {
             const enabled = enabledModuleIds.includes(mod.id);
             return (
-              <div key={mod.id} className="flex items-center justify-between py-2.5">
+              <div key={mod.id} className="flex items-center justify-between gap-3 py-2.5">
                 <div>
                   <div className="text-sm font-bold">{mod.name}</div>
                   <div className="text-[11px] text-slate-500">
@@ -235,7 +236,11 @@ export const SettingsPage: React.FC = () => {
             onClick={toggleTheme}
             className="flex items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-bold dark:border-slate-700"
           >
-            {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-indigo-600" />}
+            {theme === 'dark' ? (
+              <Sun className="h-4 w-4 text-amber-400" />
+            ) : (
+              <Moon className="h-4 w-4 text-indigo-600" />
+            )}
             تغییر تم
           </button>
         </Card>
@@ -256,6 +261,11 @@ export const SettingsPage: React.FC = () => {
         </Card>
       </div>
 
+      {/* بخش ارتباط با سازنده و حمایت مالی */}
+      <Card>
+        <CreatorSupportSection />
+      </Card>
+
       {/* مودال تایید نوع بازیابی */}
       <Modal
         open={Boolean(pendingBackup)}
@@ -265,7 +275,9 @@ export const SettingsPage: React.FC = () => {
         {pendingBackup && (
           <div className="space-y-4 text-xs">
             <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800">
-              <div>تاریخ پشتیبان: <strong>{toPersianDigits(pendingBackup.exportedJalali)}</strong></div>
+              <div>
+                تاریخ پشتیبان: <strong>{toPersianDigits(pendingBackup.exportedJalali)}</strong>
+              </div>
               <div className="mt-1">
                 شامل {toPersianDigits(pendingBackup.stats.classes)} کلاس،{' '}
                 {toPersianDigits(pendingBackup.stats.students)} دانش‌آموز و{' '}

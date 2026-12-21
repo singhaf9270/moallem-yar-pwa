@@ -9,6 +9,10 @@ import {
   Award,
   Sparkles,
   Wrench,
+  TrendingUp,
+  LayoutGrid,
+  PenTool,
+  CalendarDays,
 } from 'lucide-react';
 
 const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -21,6 +25,10 @@ const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   Award,
   Sparkles,
   Wrench,
+  TrendingUp,
+  LayoutGrid,
+  PenTool,
+  CalendarDays,
 };
 
 export const ModuleIcon: React.FC<{ name: string; className?: string }> = ({

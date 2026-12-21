@@ -3,6 +3,28 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --text-normal: #0f172a;
+    --text-muted: #64748b;
+    --background-primary: #ffffff;
+    --background-secondary: #f8fafc;
+    --background-modifier-border: #e2e8f0;
+    --interactive-accent: #2563eb;
+    --text-accent: #2563eb;
+    --text-on-accent: #ffffff;
+  }
+
+  .dark {
+    --text-normal: #f1f5f9;
+    --text-muted: #94a3b8;
+    --background-primary: #0f172a;
+    --background-secondary: #1e293b;
+    --background-modifier-border: #334155;
+    --interactive-accent: #3b82f6;
+    --text-accent: #60a5fa;
+    --text-on-accent: #ffffff;
+  }
+
   html {
     font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif;
     -webkit-tap-highlight-color: transparent;
@@ -11,4 +33,169 @@
 
 .backdrop-blur-xs {
   backdrop-filter: blur(4px);
+}
+
+/* =========================================
+   Creator Support Section
+   ========================================= */
+
+.ot-support {
+  margin-block: 24px 8px;
+  color: var(--text-normal);
+}
+
+.ot-support .ot-contact-heading {
+  margin: 0 0 6px;
+  font-size: 1.05em;
+  font-weight: 700;
+  color: var(--text-normal);
+}
+
+.ot-support .ot-contact-intro {
+  margin: 0 0 16px;
+  font-size: 0.85em;
+  line-height: 1.8;
+  color: var(--text-muted);
+}
+
+.ot-support .ot-channel-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ot-support a.ot-channel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 18px 5px 12px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 14px;
+  background: var(--background-primary);
+  color: var(--text-normal);
+  text-decoration: none;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.025);
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ot-support a.ot-channel:hover {
+  transform: translateY(-2px);
+  border-color: var(--interactive-accent);
+  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.08);
+}
+
+.ot-support .ot-channel-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: var(--background-secondary);
+}
+
+.ot-support .ot-channel-logo svg {
+  display: block;
+  width: 28px;
+  height: 28px;
+  flex: none;
+}
+
+.ot-support .ot-channel-name {
+  font-size: 0.88em;
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.ot-support .ot-channel-handle {
+  font-size: clamp(9px, 2.4vw, 11px);
+  color: var(--text-muted);
+  direction: ltr;
+  unicode-bidi: isolate;
+  white-space: nowrap;
+}
+
+.ot-support .ot-channel-join {
+  margin-top: 3px;
+  font-size: 0.78em;
+  color: var(--text-muted);
+  line-height: 1.8;
+}
+
+.ot-support .ot-donation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-top: 16px;
+  padding: 18px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 14px;
+  background: var(--background-secondary);
+}
+
+.ot-support .ot-donation-symbol {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 42px;
+  height: 42px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 50%;
+  background: var(--background-primary);
+  color: var(--text-accent);
+}
+
+.ot-support .ot-donation-symbol svg {
+  width: 21px;
+  height: 21px;
+}
+
+.ot-support .ot-donation-copy {
+  flex: 1 1 150px;
+  min-width: 0;
+}
+
+.ot-support .ot-donation-title {
+  margin: 0 0 4px;
+  font-size: 0.95em;
+  font-weight: 700;
+  color: var(--text-normal);
+}
+
+.ot-support .ot-donation-desc {
+  margin: 0;
+  font-size: 0.82em;
+  line-height: 1.9;
+  color: var(--text-muted);
+}
+
+.ot-support a.ot-donation-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 8px 18px;
+  border-radius: 9px;
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
+  font-size: 0.85em;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  margin-inline-start: auto;
+  transition: opacity 0.15s ease;
+}
+
+.ot-support a.ot-donation-button:hover {
+  opacity: 0.92;
+}
+
+.ot-support a:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 4px;
 }

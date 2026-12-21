@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import {
   ExternalLink,
   Home,
@@ -22,14 +22,15 @@ import type { WorkContext } from '../types/core';
 
 const CONTEXTS: { id: WorkContext; label: string; desc: string; icon: React.ReactNode }[] = [
   { id: 'in-class', label: 'کلاس حضوری', desc: 'سرعت عمل با یک دست', icon: <School className="h-4 w-4" /> },
-  { id: 'home', label: 'خانه و آماده‌سازی', desc: 'نمره، طرح درس و کارنامه', icon: <Home className="h-4 w-4" /> },
-  { id: 'virtual', label: 'کلاس مجازی', desc: 'پنجره ارائه امن و آنلاین', icon: <Laptop className="h-4 w-4" /> },
+  { id: 'home', label: 'خانه و آماده‌سازی', desc: 'نمره، تحلیل و کارنامه', icon: <Home className="h-4 w-4" /> },
+  { id: 'virtual', label: 'کلاس مجازی', desc: 'پنجره ارائه و وایت‌برد', icon: <Laptop className="h-4 w-4" /> },
 ];
 
 export const DashboardPage: React.FC = () => {
   const {
     classes,
     activeClass,
+    activeClassId,
     activeStudents,
     setActiveClassId,
     workContext,
@@ -45,6 +46,7 @@ export const DashboardPage: React.FC = () => {
   const recommendedModules = activeModules.filter(
     (m) => m.contexts.includes(workContext) || pinnedModuleIds.includes(m.id)
   );
+  const widgetModules = activeModules.filter((m) => m.dashboardWidget);
 
   const handleQuickBackup = async () => {
     const res = await exportBackupFile(true);
@@ -64,7 +66,6 @@ export const DashboardPage: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      {/* ردیف خوش‌آمدگویی و تقویم شمسی */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-xl font-black text-slate-900 dark:text-white">میز کار امروز</h1>
@@ -75,7 +76,6 @@ export const DashboardPage: React.FC = () => {
         <JalaliDateBar />
       </div>
 
-      {/* یادآور پشتیبان‌گیری پس از تغییرات زیاد */}
       {changesSinceBackup >= 25 && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
           <div className="flex items-center gap-2 font-bold">
@@ -94,7 +94,7 @@ export const DashboardPage: React.FC = () => {
         </div>
       )}
 
-      {/* انتخاب‌گر حالت کاری (حضوری / خانه / مجازی) */}
+      {/* انتخاب‌گر حالت کاری */}
       <div className="grid grid-cols-3 gap-2">
         {CONTEXTS.map((ctx) => {
           const active = workContext === ctx.id;
@@ -202,6 +202,20 @@ export const DashboardPage: React.FC = () => {
             </button>
           </div>
         </Card>
+      )}
+
+      {/* ویجت‌های تزریقی ماژول‌های فعال (مثل رادار افت تحصیلی) */}
+      {activeClassId && widgetModules.length > 0 && (
+        <div className="space-y-3">
+          {widgetModules.map((mod) => {
+            const WidgetComp = mod.dashboardWidget!;
+            return (
+              <Suspense key={mod.id} fallback={null}>
+                <WidgetComp classId={activeClassId} />
+              </Suspense>
+            );
+          })}
+        </div>
       )}
 
       {/* شبکه ابزارهای پیشنهادی همین محیط */}

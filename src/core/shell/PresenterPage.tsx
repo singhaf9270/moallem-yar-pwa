@@ -34,7 +34,7 @@ export const PresenterPage: React.FC = () => {
         </div>
       </header>
 
-      <main className="my-auto flex flex-col items-center justify-center py-10 text-center">
+      <main className="my-auto flex flex-col items-center justify-center py-6 text-center">
         {payload.kind === 'picker' && (
           <div className="space-y-6">
             <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-sm font-bold text-amber-300">
@@ -43,7 +43,7 @@ export const PresenterPage: React.FC = () => {
             </div>
             <div
               className={`text-5xl font-black sm:text-7xl ${
-                payload.data?.done ? 'text-amber-300 scale-105' : 'text-white'
+                payload.data?.done ? 'scale-105 text-amber-300' : 'text-white'
               } transition-all`}
             >
               {String(payload.data?.currentName ?? '...')}
@@ -63,7 +63,7 @@ export const PresenterPage: React.FC = () => {
               <div
                 dir="ltr"
                 className={`font-mono text-8xl font-black sm:text-9xl ${
-                  rem <= 30 && rem > 0 ? 'text-rose-400 animate-pulse' : 'text-white'
+                  rem <= 30 && rem > 0 ? 'animate-pulse text-rose-400' : 'text-white'
                 }`}
               >
                 {toPersianDigits(String(mins).padStart(2, '0'))}:
@@ -109,11 +109,34 @@ export const PresenterPage: React.FC = () => {
           );
         })()}
 
+        {payload.kind === 'whiteboard' && typeof payload.data?.imageDataUrl === 'string' && (
+          <div className="w-full max-w-5xl space-y-3">
+            <img
+              src={payload.data.imageDataUrl}
+              alt="تخته کلاس زنده"
+              className="mx-auto max-h-[75vh] w-full rounded-3xl border border-white/15 bg-white object-contain shadow-2xl"
+            />
+          </div>
+        )}
+
+        {payload.kind === 'status' && (
+          <div
+            className="w-full max-w-2xl rounded-3xl border border-white/20 p-10 shadow-2xl"
+            style={{ backgroundColor: String(payload.data?.color ?? '#2563eb') }}
+          >
+            <div className="text-7xl">{String(payload.data?.emoji ?? '✨')}</div>
+            <h1 className="mt-4 text-4xl font-black sm:text-5xl">{payload.title}</h1>
+            {payload.subtitle && (
+              <p className="mt-3 text-lg font-medium text-white/90">{payload.subtitle}</p>
+            )}
+          </div>
+        )}
+
         {(payload.kind === 'idle' || payload.kind === 'clear' || payload.kind === 'banner') && (
           <div className="max-w-xl space-y-3">
             <h1 className="text-4xl font-black">خوش آمدید به کلاس!</h1>
             <p className="text-sm leading-7 text-slate-300">
-              این پنجره را در کلاس مجازی (اسکای‌روم، گوگل‌میت، شاد) یا روی دیتاپروژکتور به اشتراک بگذارید. هر زمان در پنل اصلی گردونه، تایمر یا گروه‌بندی را اجرا کنید، اینجا زنده نمایش داده می‌شود.
+              این پنجره را در کلاس مجازی (اسکای‌روم، گوگل‌میت، شاد) یا روی دیتاپروژکتور به اشتراک بگذارید. هر زمان در پنل اصلی گردونه، تایمر، گروه‌بندی، وایت‌برد یا تابلوی وضعیت کلاس را اجرا کنید، اینجا زنده نمایش داده می‌شود.
             </p>
           </div>
         )}
