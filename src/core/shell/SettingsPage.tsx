@@ -84,6 +84,7 @@ export const SettingsPage: React.FC = () => {
       db.students.clear(),
       db.moduleRecords.clear(),
       db.moduleSettings.clear(),
+      db.appSettings.clear(),
     ]);
     notify('تمامی داده‌های محلی پاک شدند.', 'warn');
   };
