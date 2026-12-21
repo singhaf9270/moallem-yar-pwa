@@ -31,6 +31,7 @@ export const ClassesPage: React.FC = () => {
   } = useApp();
 
   const [classModalOpen, setClassModalOpen] = useState(false);
+  const [editingClassId, setEditingClassId] = useState<string | null>(null);
   const [clsName, setClsName] = useState('');
   const [clsGrade, setClsGrade] = useState('');
   const [clsSubject, setClsSubject] = useState('');
@@ -44,37 +45,44 @@ export const ClassesPage: React.FC = () => {
 
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   const [profileTab, setProfileTab] = useState<string>('info');
+  const [editStudentName, setEditStudentName] = useState('');
+  const [editSeatCode, setEditSeatCode] = useState('');
   const [editPhone, setEditPhone] = useState('');
   const [editNotes, setEditNotes] = useState('');
+
+  const resetClassForm = () => {
+    setEditingClassId(null);
+    setClsName(''); setClsGrade(''); setClsSubject(''); setClsMode('numeric');
+    setClsSchedule(''); setClsVirtualUrl(''); setClsColor(CLASS_COLORS[0]);
+  };
+
+  const openEditClass = (cls: (typeof classes)[number]) => {
+    setEditingClassId(cls.id); setClsName(cls.name); setClsGrade(cls.gradeLevel);
+    setClsSubject(cls.subject); setClsMode(cls.gradingMode); setClsSchedule(cls.scheduleText ?? '');
+    setClsVirtualUrl(cls.virtualRoomUrl ?? ''); setClsColor(cls.color); setClassModalOpen(true);
+  };
 
   const handleCreateClass = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!clsName.trim()) return;
     const now = Date.now();
-    const id = generateId('cls');
-    await db.classes.add({
-      id,
-      name: clsName.trim(),
-      gradeLevel: clsGrade.trim() || 'عمومی',
-      subject: clsSubject.trim() || 'درس',
-      gradingMode: clsMode,
-      color: clsColor,
-      scheduleText: clsSchedule.trim(),
-      virtualRoomUrl: clsVirtualUrl.trim(),
-      archived: false,
-      createdAt: now,
-      updatedAt: now,
-      deletedAt: null,
-    });
-    await incrementChangeCounter();
-    setActiveClassId(id);
-    setClsName('');
-    setClsGrade('');
-    setClsSubject('');
-    setClsSchedule('');
-    setClsVirtualUrl('');
-    setClassModalOpen(false);
-    notify('کلاس جدید با موفقیت ساخته شد.', 'success');
+    if (editingClassId) {
+      const existing = await db.classes.get(editingClassId);
+      if (!existing) return;
+      await db.classes.put({ ...existing, name: clsName.trim(), gradeLevel: clsGrade.trim() || 'عمومی',
+        subject: clsSubject.trim() || 'درس', gradingMode: clsMode, color: clsColor,
+        scheduleText: clsSchedule.trim(), virtualRoomUrl: clsVirtualUrl.trim(), updatedAt: now });
+      notify('اطلاعات کلاس به‌روزرسانی شد.', 'success');
+    } else {
+      const id = generateId('cls');
+      await db.classes.add({ id, name: clsName.trim(), gradeLevel: clsGrade.trim() || 'عمومی',
+        subject: clsSubject.trim() || 'درس', gradingMode: clsMode, color: clsColor,
+        scheduleText: clsSchedule.trim(), virtualRoomUrl: clsVirtualUrl.trim(), archived: false,
+        createdAt: now, updatedAt: now, deletedAt: null });
+      setActiveClassId(id);
+      notify('کلاس جدید با موفقیت ساخته شد.', 'success');
+    }
+    await incrementChangeCounter(); resetClassForm(); setClassModalOpen(false);
   };
 
   const handleDeleteClass = async (id: string) => {
@@ -118,6 +126,8 @@ export const ClassesPage: React.FC = () => {
 
   const openStudentProfile = (stu: Student) => {
     setSelectedStudent(stu);
+    setEditStudentName(stu.fullName);
+    setEditSeatCode(stu.seatCode ?? '');
     setEditPhone(stu.parentPhone ?? '');
     setEditNotes(stu.notes ?? '');
     setProfileTab('info');
@@ -127,6 +137,8 @@ export const ClassesPage: React.FC = () => {
     if (!selectedStudent) return;
     const updated: Student = {
       ...selectedStudent,
+      fullName: editStudentName.trim() || selectedStudent.fullName,
+      seatCode: editSeatCode.trim(),
       parentPhone: editPhone.trim(),
       notes: editNotes.trim(),
       updatedAt: Date.now(),
@@ -180,7 +192,7 @@ export const ClassesPage: React.FC = () => {
           )}
           <button
             type="button"
-            onClick={() => setClassModalOpen(true)}
+            onClick={() => { resetClassForm(); setClassModalOpen(true); }}
             className="flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-blue-700"
           >
             <Plus className="h-4 w-4" />
@@ -216,17 +228,18 @@ export const ClassesPage: React.FC = () => {
                     </div>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleDeleteClass(cls.id);
-                  }}
-                  className="rounded-lg p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                  title="حذف کلاس"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
+                <div className="flex shrink-0 items-center gap-1">
+                  <button type="button" onClick={(e) => { e.stopPropagation(); openEditClass(cls); }}
+                    className="rounded-lg p-1.5 text-slate-500 hover:bg-blue-50 hover:text-blue-600 dark:hover:bg-blue-950/50"
+                    title="ویرایش مشخصات کلاس" aria-label={`ویرایش کلاس ${cls.name}`}>
+                    <Edit3 className="h-4 w-4" />
+                  </button>
+                  <button type="button" onClick={(e) => { e.stopPropagation(); handleDeleteClass(cls.id); }}
+                    className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                    title="حذف کلاس" aria-label={`حذف کلاس ${cls.name}`}>
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
             </div>
           );
@@ -293,7 +306,7 @@ export const ClassesPage: React.FC = () => {
       <Modal
         open={classModalOpen}
         onClose={() => setClassModalOpen(false)}
-        title="ساخت کلاس جدید"
+        title={editingClassId ? 'ویرایش کلاس' : 'ساخت کلاس جدید'}
       >
         <form onSubmit={handleCreateClass} className="space-y-3">
           <div>
@@ -333,6 +346,12 @@ export const ClassesPage: React.FC = () => {
             </div>
           </div>
 
+          <div>
+            <label className="mb-1 block text-xs font-bold">درس / موضوع اصلی</label>
+            <input type="text" value={clsSubject} onChange={(e) => setClsSubject(e.target.value)}
+              placeholder="مثلاً: ریاضی، علوم یا عمومی"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800" />
+          </div>
           <div>
             <label className="mb-1 block text-xs font-bold">برنامه هفتگی (اختیاری)</label>
             <input
@@ -385,7 +404,7 @@ export const ClassesPage: React.FC = () => {
               type="submit"
               className="rounded-xl bg-blue-600 px-5 py-2 text-xs font-bold text-white hover:bg-blue-700"
             >
-              ایجاد کلاس
+              {editingClassId ? 'ذخیره تغییرات' : 'ایجاد کلاس'}
             </button>
           </div>
         </form>
@@ -466,6 +485,16 @@ export const ClassesPage: React.FC = () => {
 
             {profileTab === 'info' ? (
               <div className="space-y-3">
+                <div>
+                  <label className="mb-1 block text-xs font-bold">نام و نام خانوادگی دانش‌آموز</label>
+                  <input type="text" value={editStudentName} onChange={(e) => setEditStudentName(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800" />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-bold">شماره صندلی / کد دانش‌آموز</label>
+                  <input type="text" value={editSeatCode} onChange={(e) => setEditSeatCode(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800" />
+                </div>
                 <div>
                   <label className="mb-1 flex items-center gap-1.5 text-xs font-bold">
                     <Phone className="h-3.5 w-3.5 text-slate-400" />
