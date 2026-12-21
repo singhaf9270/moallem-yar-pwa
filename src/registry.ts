@@ -14,6 +14,7 @@ import { whiteboardModule } from './modules/whiteboard';
 import { groupMakerModule } from './modules/group-maker';
 import { reportCardModule } from './modules/report-card';
 import { monthlyReportModule } from './modules/monthly-report';
+import { mathStudioModule } from './modules/math-studio';
 
 /**
  * رجیستری مرکزی ماژول‌های معلم‌یار (نسخه ۳.۰ — ۱۵ ماژول مستقل)
@@ -34,6 +35,7 @@ export const MODULES: ToolModule[] = [
   groupMakerModule,
   reportCardModule,
   monthlyReportModule,
+  mathStudioModule,
 ];
 
 export function getModuleById(id: string): ToolModule | undefined {
