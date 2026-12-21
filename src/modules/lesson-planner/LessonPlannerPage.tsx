@@ -13,6 +13,7 @@ import {
   Users,
   XCircle,
   Send,
+  Pencil,
 } from 'lucide-react';
 import { useApp } from '../../core/context/AppContext';
 import {
@@ -284,6 +285,16 @@ export const LessonPlannerPage: React.FC = () => {
     );
   };
 
+  const editHomeworkTitle = async (hwRec: (typeof allModuleRecs)[0]) => {
+    const nextTitle = window.prompt('اصلاح شرح تکلیف', String(hwRec.payload.title ?? ''));
+    if (nextTitle === null || !nextTitle.trim()) return;
+    await saveModuleRecord({
+      ...hwRec,
+      payload: { ...hwRec.payload, title: nextTitle.trim() },
+    });
+    notify('شرح تکلیف اصلاح شد.', 'success');
+  };
+
   const setStudentHwStatus = async (assignmentId: string, studentId: string, status: HwStatus) => {
     await saveModuleRecord({
       id: `hwchk_${assignmentId}_${studentId}`,
@@ -461,6 +472,14 @@ export const LessonPlannerPage: React.FC = () => {
               className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800"
             >
               بررسی تحویل ({toPersianDigits(doneCount)}/{toPersianDigits(assignedStudents.length)})
+            </button>
+            <button
+              type="button"
+              onClick={() => editHomeworkTitle(hw)}
+              className="rounded-lg p-1.5 text-slate-400 hover:bg-blue-50 hover:text-blue-600"
+              title="ویرایش شرح تکلیف"
+            >
+              <Pencil className="h-4 w-4" />
             </button>
             <button
               type="button"
