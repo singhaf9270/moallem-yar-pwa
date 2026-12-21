@@ -166,6 +166,7 @@ export const TimerBoardPage: React.FC = () => {
         </div>
 
         <div
+          dir="ltr"
           className={`mx-auto grid w-full max-w-md grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-3xl border p-3 shadow-inner transition-colors duration-300 sm:gap-4 sm:p-5 ${
             isCritical
               ? 'border-rose-200 bg-rose-50/80 dark:border-rose-900/60 dark:bg-rose-950/30'
