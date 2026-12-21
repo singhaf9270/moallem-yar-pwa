@@ -51,6 +51,23 @@ const CATEGORIES: { name: Category; hint: string; icon: string }[] = [
 const COLORS = ['#2563eb','#8b5cf6','#0d9488','#f59e0b'];
 const SHAPE_NAMES = ['دایره','مثلث','مربع','لوزی'];
 const COLOR_NAMES = ['آبی','بنفش','سبز'];
+const EXAMPLE_SETS: Record<string, string[]> = {
+  counting: ['۵، ۷، ۹، ۱۱، ۱۳ ← دو تا دو تا', '۱۰، ۱۵، ۲۰، ۲۵، ۳۰ ← پنج‌تا پنج‌تا', '۳، ۶، ۹، ۱۲، ۱۵ ← سه‌تا سه‌تا'],
+  odd: ['۱، ۳، ۵، ۷، ۹', '۱۱، ۱۳، ۱۵، ۱۷، ۱۹', '۲۱، ۲۳، ۲۵، ۲۷، ۲۹'],
+  squares: ['۱، ۴، ۹، ۱۶، ۲۵', '۳۶، ۴۹، ۶۴، ۸۱، ۱۰۰', '۱، ۹، ۲۵، ۴۹ ← مربع عددهای فرد'],
+  triangular: ['۱، ۳، ۶، ۱۰، ۱۵', '۲۱، ۲۸، ۳۶، ۴۵', '۱، ۳، ۶، ۱۰، ۱۵، ۲۱'],
+  fibonacci: ['۱، ۱، ۲، ۳، ۵، ۸، ۱۳', '۲، ۲، ۴، ۶، ۱۰، ۱۶', '۳، ۴، ۷، ۱۱، ۱۸، ۲۹'],
+  doubling: ['۱، ۲، ۴، ۸، ۱۶', '۳، ۶، ۱۲، ۲۴، ۴۸', '۵، ۱۰، ۲۰، ۴۰، ۸۰'],
+  descending: ['۳۰، ۲۷، ۲۴، ۲۱، ۱۸', '۵۰، ۴۵، ۴۰، ۳۵، ۳۰', '۱۰۰، ۹۰، ۸۰، ۷۰، ۶۰'],
+  multiples: ['۵، ۱۰، ۱۵، ۲۰، ۲۵', '۷، ۱۴، ۲۱، ۲۸، ۳۵', '۹، ۱۸، ۲۷، ۳۶، ۴۵'],
+  primes: ['۲، ۳، ۵، ۷، ۱۱، ۱۳', '۱۷، ۱۹، ۲۳، ۲۹، ۳۱', 'عددهای اول بین ۱۰ تا ۳۰: ۱۱، ۱۳، ۱۷، ۱۹، ۲۳، ۲۹'],
+  alternating: ['۲، ۴، ۳، ۵، ۴، ۶', '۱۰، ۲۰، ۱۵، ۲۵، ۲۰، ۳۰', '۱، ۳، ۲، ۴، ۳، ۵'],
+  shapes: ['○، △، □، ◇، ○، △', '△، △، □، △، △، □', '○، □، ○، □، ○، □'],
+  colors: ['قرمز، زرد، آبی؛ تکرار', 'سبز، سبز، بنفش؛ تکرار', 'روشن، تیره، روشن، تیره'],
+  'growing-dots': ['۱، ۳، ۶، ۱۰، ۱۵ نقطه', '۲، ۴، ۶، ۸، ۱۰ نقطه', '۱، ۴، ۹، ۱۶ نقطه در آرایش مربعی'],
+  polygons: ['مثلث، چهارضلعی، پنج‌ضلعی، شش‌ضلعی', 'پنج‌ضلعی، شش‌ضلعی، هفت‌ضلعی', 'مثلث، پنج‌ضلعی، هفت‌ضلعی'],
+  symmetry: ['دو نقطه در دو سوی محور؛ سپس چهار نقطه', 'قرینه‌سازی شکل پروانه در دو طرف محور', 'الگوی نقطه‌ای با فاصله برابر از محور'],
+};
 
 function polygonPoints(sides:number,radius=27){
   return Array.from({length:sides},(_,i)=>{
@@ -152,6 +169,43 @@ export const PatternsLab:React.FC = () => {
     </section>
 
     <section className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+        <div><h3 className="text-sm font-black text-slate-800 dark:text-white">۳. فضای یادگیری</h3><p className="mt-1 text-[10px] text-slate-500">نمایش مرحله‌ها، بررسی قانون و آماده‌سازی برای ارائه.</p></div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={()=>setShowRule(v=>!v)} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[10px] font-bold text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">{showRule?<EyeOff className="h-3.5 w-3.5"/>:<Eye className="h-3.5 w-3.5"/>}{showRule?'پنهان‌کردن قانون':'نمایش قانون'}</button>
+          <button type="button" onClick={saveImage} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[10px] font-bold text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"><ImageDown className="h-3.5 w-3.5"/>خروجی تصویر</button>
+          <button type="button" onClick={present} className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-[10px] font-extrabold text-white shadow-sm transition hover:bg-indigo-700"><MonitorPlay className="h-3.5 w-3.5"/>نمایش روی پرده</button>
+        </div>
+      </div>
+
+      <Card className="overflow-hidden p-0">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-4 dark:border-slate-800 sm:px-5">
+          <div className="flex min-w-0 items-center gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-300"><Puzzle className="h-5 w-5"/></span><div className="min-w-0"><div className="truncate text-sm font-black text-slate-800 dark:text-white">{active.title}</div><p className="mt-1 text-[10px] text-slate-500">{active.description}</p></div></div>
+          <div className="flex shrink-0 items-center gap-2"><span className="rounded-lg bg-slate-100 px-2.5 py-1.5 text-[9px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{active.category}</span><span className="rounded-lg bg-indigo-50 px-2.5 py-1.5 text-[9px] font-bold text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300">{mode==='learn'?'حالت آموزش':'حالت تمرین'}</span></div>
+        </div>
+
+        <div ref={stageRef} className="space-y-4 bg-gradient-to-br from-slate-50 via-white to-indigo-50/70 p-3 dark:from-slate-950 dark:via-slate-950 dark:to-indigo-950/30 sm:space-y-5 sm:p-6">
+          <div className="flex items-center justify-between gap-2"><div className="text-[10px] font-extrabold text-slate-600 dark:text-slate-300">مسیر تغییر الگو</div><div className="text-[9px] text-slate-400">از راست به چپ دنبال کنید</div></div>
+          <div dir="rtl" className="grid grid-cols-3 gap-2 sm:grid-cols-6 sm:gap-3">{Array.from({length:6},(_,i)=>tile(i))}</div>
+          {mode==='learn'&&showRule&&<div className="rounded-2xl border border-indigo-100 bg-white/90 p-4 dark:border-indigo-900/70 dark:bg-slate-900/90"><div className="flex items-center gap-2 text-[10px] font-extrabold text-indigo-700 dark:text-indigo-300"><Lightbulb className="h-4 w-4"/>قانون این الگو</div><p className="mt-2 text-sm font-black leading-7 text-slate-800 dark:text-slate-100">{active.rule}</p></div>}
+          {mode==='learn'&&<div className="rounded-2xl border border-slate-200/80 bg-white/70 p-4 dark:border-slate-800 dark:bg-slate-900/60"><div className="text-[10px] font-extrabold text-slate-700 dark:text-slate-200">چطور الگو را کشف کنیم؟</div><p className="mt-1.5 text-xs leading-6 text-slate-600 dark:text-slate-300">{active.explanation}</p></div>}
+          <div className="rounded-2xl border border-violet-100 bg-violet-50/70 p-4 dark:border-violet-900/60 dark:bg-violet-950/20">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-[10px] font-extrabold text-violet-800 dark:text-violet-200"><Sparkles className="h-4 w-4"/>نمونه‌های متنوع از این نوع الگو</div>
+              <span className="text-[9px] text-violet-600/70 dark:text-violet-300/70">{toPersianDigits((EXAMPLE_SETS[active.id]??[]).length)} مثال</span>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-3">
+              {(EXAMPLE_SETS[active.id]??[]).map((example,i)=><div key={i} className="rounded-xl border border-violet-100/80 bg-white/90 px-3 py-3 text-[11px] font-bold leading-6 text-slate-700 dark:border-violet-900/50 dark:bg-slate-900/80 dark:text-slate-200"><span className="mb-1 block text-[9px] font-black text-violet-500">مثال {toPersianDigits(i+1)}</span>{example}</div>)}
+            </div>
+          </div>
+          {mode==='practice'&&<div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-100 bg-white/90 p-4 dark:border-indigo-900/70 dark:bg-slate-900/90"><div><div className="text-xs font-extrabold text-slate-800 dark:text-white">گام بعدی چه خواهد بود؟</div><p className="mt-1 text-[10px] text-slate-500">با توجه به مرحله‌های قبلی، ادامه الگو را حدس بزنید.</p></div><button type="button" onClick={()=>setShowAnswer(v=>!v)} className="rounded-xl bg-indigo-600 px-4 py-2.5 text-[11px] font-extrabold text-white transition hover:bg-indigo-700">{showAnswer?'پنهان‌کردن پاسخ':'بررسی پاسخ'}</button></div>}
+          {mode==='practice'&&showRule&&<div className="rounded-xl border border-amber-200 bg-amber-50/80 p-3 text-xs leading-6 text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-100"><span className="font-black">راهنمای معلم: </span>{active.rule}</div>}
+        </div>
+      </Card>
+    </section>
+
+
+    <section className="space-y-3">
       <div className="flex items-end justify-between gap-3 px-1">
         <div><h3 className="text-sm font-black text-slate-800 dark:text-white">۱. انتخاب دسته‌بندی</h3><p className="mt-1 text-[10px] text-slate-500">برای شروع، نوع الگویی را که می‌خواهید بررسی کنید انتخاب کنید.</p></div>
         <span className="shrink-0 rounded-full bg-slate-100 px-3 py-1 text-[10px] font-bold text-slate-500 dark:bg-slate-800">{toPersianDigits(visible.length)} الگو</span>
@@ -183,33 +237,6 @@ export const PatternsLab:React.FC = () => {
           </button>;
         })}
       </div>
-    </section>
-
-    <section className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3 px-1">
-        <div><h3 className="text-sm font-black text-slate-800 dark:text-white">۳. فضای یادگیری</h3><p className="mt-1 text-[10px] text-slate-500">نمایش مرحله‌ها، بررسی قانون و آماده‌سازی برای ارائه.</p></div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={()=>setShowRule(v=>!v)} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[10px] font-bold text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">{showRule?<EyeOff className="h-3.5 w-3.5"/>:<Eye className="h-3.5 w-3.5"/>}{showRule?'پنهان‌کردن قانون':'نمایش قانون'}</button>
-          <button type="button" onClick={saveImage} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[10px] font-bold text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"><ImageDown className="h-3.5 w-3.5"/>خروجی تصویر</button>
-          <button type="button" onClick={present} className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-[10px] font-extrabold text-white shadow-sm transition hover:bg-indigo-700"><MonitorPlay className="h-3.5 w-3.5"/>نمایش روی پرده</button>
-        </div>
-      </div>
-
-      <Card className="overflow-hidden p-0">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-4 dark:border-slate-800 sm:px-5">
-          <div className="flex min-w-0 items-center gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-300"><Puzzle className="h-5 w-5"/></span><div className="min-w-0"><div className="truncate text-sm font-black text-slate-800 dark:text-white">{active.title}</div><p className="mt-1 text-[10px] text-slate-500">{active.description}</p></div></div>
-          <div className="flex shrink-0 items-center gap-2"><span className="rounded-lg bg-slate-100 px-2.5 py-1.5 text-[9px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{active.category}</span><span className="rounded-lg bg-indigo-50 px-2.5 py-1.5 text-[9px] font-bold text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300">{mode==='learn'?'حالت آموزش':'حالت تمرین'}</span></div>
-        </div>
-
-        <div ref={stageRef} className="space-y-4 bg-gradient-to-br from-slate-50 via-white to-indigo-50/70 p-3 dark:from-slate-950 dark:via-slate-950 dark:to-indigo-950/30 sm:space-y-5 sm:p-6">
-          <div className="flex items-center justify-between gap-2"><div className="text-[10px] font-extrabold text-slate-600 dark:text-slate-300">مسیر تغییر الگو</div><div className="text-[9px] text-slate-400">از راست به چپ دنبال کنید</div></div>
-          <div dir="rtl" className="grid grid-cols-3 gap-2 sm:grid-cols-6 sm:gap-3">{Array.from({length:6},(_,i)=>tile(i))}</div>
-          {mode==='learn'&&showRule&&<div className="rounded-2xl border border-indigo-100 bg-white/90 p-4 dark:border-indigo-900/70 dark:bg-slate-900/90"><div className="flex items-center gap-2 text-[10px] font-extrabold text-indigo-700 dark:text-indigo-300"><Lightbulb className="h-4 w-4"/>قانون این الگو</div><p className="mt-2 text-sm font-black leading-7 text-slate-800 dark:text-slate-100">{active.rule}</p></div>}
-          {mode==='learn'&&<div className="rounded-2xl border border-slate-200/80 bg-white/70 p-4 dark:border-slate-800 dark:bg-slate-900/60"><div className="text-[10px] font-extrabold text-slate-700 dark:text-slate-200">چطور الگو را کشف کنیم؟</div><p className="mt-1.5 text-xs leading-6 text-slate-600 dark:text-slate-300">{active.explanation}</p></div>}
-          {mode==='practice'&&<div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-100 bg-white/90 p-4 dark:border-indigo-900/70 dark:bg-slate-900/90"><div><div className="text-xs font-extrabold text-slate-800 dark:text-white">گام بعدی چه خواهد بود؟</div><p className="mt-1 text-[10px] text-slate-500">با توجه به مرحله‌های قبلی، ادامه الگو را حدس بزنید.</p></div><button type="button" onClick={()=>setShowAnswer(v=>!v)} className="rounded-xl bg-indigo-600 px-4 py-2.5 text-[11px] font-extrabold text-white transition hover:bg-indigo-700">{showAnswer?'پنهان‌کردن پاسخ':'بررسی پاسخ'}</button></div>}
-          {mode==='practice'&&showRule&&<div className="rounded-xl border border-amber-200 bg-amber-50/80 p-3 text-xs leading-6 text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-100"><span className="font-black">راهنمای معلم: </span>{active.rule}</div>}
-        </div>
-      </Card>
     </section>
 
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
