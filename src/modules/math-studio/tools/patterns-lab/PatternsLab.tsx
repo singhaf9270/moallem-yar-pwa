@@ -33,7 +33,7 @@ const COLORS = ['#2563eb','#8b5cf6','#0d9488','#f59e0b'];
 function polygonPoints(sides:number,radius=27){return Array.from({length:sides},(_,i)=>{const a=Math.PI*2*i/sides-Math.PI/2;return (50+Math.cos(a)*radius)+','+(42+Math.sin(a)*radius);}).join(' ');}
 const ShapeMark:React.FC<{index:number;kind:Kind}> = ({index,kind}) => {
  const color=COLORS[index%COLORS.length];
- if(kind==='shapes'){const s=index%4;return <svg viewBox="0 0 100 84" className="h-16 w-20">{s===0&&<circle cx="50" cy="42" r="26" fill={color}/ >}{s===1&&<polygon points="50,12 80,68 20,68" fill={color}/ >}{s===2&&<rect x="24" y="16" width="52" height="52" rx="5" fill={color}/ >}{s===3&&<polygon points="50,10 83,42 50,74 17,42" fill={color}/ >}</svg>;}
+ if(kind==='shapes'){const s=index%4;return <svg viewBox="0 0 100 84" className="h-16 w-20">{s===0&&<circle cx="50" cy="42" r="26" fill={color} />}{s===1&&<polygon points="50,12 80,68 20,68" fill={color} />}{s===2&&<rect x="24" y="16" width="52" height="52" rx="5" fill={color} />}{s===3&&<polygon points="50,10 83,42 50,74 17,42" fill={color} />}</svg>;}
  if(kind==='colors')return <div className="h-12 w-12 rounded-full shadow-inner" style={{backgroundColor:color}}/>;
  if(kind==='polygon')return <svg viewBox="0 0 100 84" className="h-16 w-20"><polygon points={polygonPoints(Math.min(9,index+3))} fill={color+'25'} stroke={color} strokeWidth="4"/><text x="50" y="46" textAnchor="middle" fontSize="12" fontWeight="bold" fill="currentColor">{toPersianDigits(index+3)}</text></svg>;
  if(kind==='dots')return <svg viewBox="0 0 100 84" className="h-16 w-20">{Array.from({length:index+1},(_,r)=>Array.from({length:r+1},(_,c)=><circle key={r+'-'+c} cx={50-r*8+c*16} cy={12+r*17} r="5.5" fill={color}/>))}</svg>;
