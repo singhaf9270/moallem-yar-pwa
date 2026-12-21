@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { CheckCircle2, CheckSquare, Circle, Flame, Plus, Trash2 } from 'lucide-react';
+import { CheckCircle2, CheckSquare, Circle, Flame, Plus, Trash2, Pencil } from 'lucide-react';
 import { useApp } from '../../core/context/AppContext';
 import {
   saveModuleRecord,
@@ -15,6 +15,7 @@ export const TeacherNotesPage: React.FC = () => {
   const [urgent, setUrgent] = useState(false);
   const [tagClassId, setTagClassId] = useState(activeClassId || '');
   const [filter, setFilter] = useState<'pending' | 'done' | 'all'>('pending');
+  const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
 
   const tasks = useModuleRecords('teacher-notes', 'global-tasks', { type: 'task' });
 
@@ -44,6 +45,7 @@ export const TeacherNotesPage: React.FC = () => {
     e.preventDefault();
     if (!title.trim()) return;
     await saveModuleRecord({
+      ...(editingTaskId ? { id: editingTaskId } : {}),
       moduleId: 'teacher-notes',
       classId: 'global-tasks',
       dateJalali: todayJalali(),
@@ -51,13 +53,14 @@ export const TeacherNotesPage: React.FC = () => {
       payload: {
         title: title.trim(),
         urgent,
-        done: false,
+        done: editingTaskId ? Boolean(tasks.find((t) => t.id === editingTaskId)?.payload.done) : false,
         tagClassId,
       },
     });
     setTitle('');
     setUrgent(false);
-    notify('کار جدید به لیست شما اضافه شد.', 'success');
+    setEditingTaskId(null);
+    notify(editingTaskId ? 'کار ویرایش شد.' : 'کار جدید به لیست شما اضافه شد.', 'success');
   };
 
   const toggleDone = async (task: (typeof tasks)[0]) => {
@@ -95,7 +98,7 @@ export const TeacherNotesPage: React.FC = () => {
               type="submit"
               className="flex items-center gap-1 rounded-xl bg-sky-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-sky-700"
             >
-              <Plus className="h-4 w-4" /> ثبت
+              {editingTaskId ? <Pencil className="h-4 w-4" /> : <Plus className="h-4 w-4" />} {editingTaskId ? 'ذخیره اصلاحات' : 'ثبت'}
             </button>
           </div>
 
@@ -202,6 +205,10 @@ export const TeacherNotesPage: React.FC = () => {
                     </div>
                   </div>
                 </button>
+                <div className="flex shrink-0 items-center gap-1">
+                <button type="button" onClick={() => { setEditingTaskId(t.id); setTitle(String(t.payload.title ?? '')); setUrgent(Boolean(t.payload.urgent)); setTagClassId(String(t.payload.tagClassId ?? '')); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="rounded-lg p-1.5 text-slate-400 hover:bg-blue-50 hover:text-blue-600" title="ویرایش کار">
+                  <Pencil className="h-4 w-4" />
+                </button>
                 <button
                   type="button"
                   onClick={() => softDeleteModuleRecord(t.id)}
@@ -209,6 +216,7 @@ export const TeacherNotesPage: React.FC = () => {
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
+                </div>
               </div>
             );
           })
