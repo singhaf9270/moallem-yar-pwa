@@ -96,10 +96,11 @@ export const AttendancePage: React.FC = () => {
   });
 
   const statusByStudent = useMemo(() => {
-    const map = new Map<string, { status: AttendanceStatus; note: string }>();
+    const map = new Map<string, { id: string; status: AttendanceStatus; note: string }>();
     for (const rec of dayRecords) {
       if (rec.studentId) {
         map.set(rec.studentId, {
+          id: rec.id,
           status: (rec.payload.status as AttendanceStatus) || 'present',
           note: String(rec.payload.note ?? ''),
         });
@@ -127,7 +128,7 @@ export const AttendancePage: React.FC = () => {
     toggleSame = true
   ) => {
     const existing = statusByStudent.get(studentId);
-    const recordId = `att_${activeClassId}_${selectedDateJalali}_${studentId}`;
+    const recordId = existing?.id ?? `att_${activeClassId}_${selectedDateJalali}_${studentId}`;
     if (toggleSame && note === undefined && existing?.status === status) {
       await softDeleteModuleRecord(recordId);
       notify(`وضعیت «${STATUS_META[status].label}» برای این دانش‌آموز برداشته شد.`, 'success');
