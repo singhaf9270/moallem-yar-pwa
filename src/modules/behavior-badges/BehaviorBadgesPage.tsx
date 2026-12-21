@@ -7,6 +7,7 @@ import {
   Sparkles,
   Trash2,
   AlertCircle,
+  Pencil,
 } from 'lucide-react';
 import { useApp } from '../../core/context/AppContext';
 import {
@@ -293,6 +294,9 @@ export const BehaviorBadgesPage: React.FC = () => {
                                 {formatJalaliShort(r.dateJalali)}
                               </span>
                             )}
+                            <button type="button" onClick={async () => { const note = window.prompt('ویرایش توضیح این نشان', String(r.payload.note ?? '')); if (note !== null) { await saveModuleRecord({ ...r, payload: { ...r.payload, note } }); notify('توضیح نشان اصلاح شد.', 'success'); } }} className="rounded p-1 text-slate-400 hover:text-blue-600" title="ویرایش توضیح">
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
                             <button
                               type="button"
                               onClick={() => softDeleteModuleRecord(r.id)}
@@ -409,6 +413,9 @@ export const BehaviorBadgesPage: React.FC = () => {
                                 {formatJalaliShort(c.dateJalali)}
                               </span>
                             )}
+                            <button type="button" onClick={async () => { const summary = window.prompt('ویرایش شرح ارتباط با اولیا', String(c.payload.summary ?? '')); if (summary !== null && summary.trim()) { await saveModuleRecord({ ...c, payload: { ...c.payload, summary: summary.trim() } }); notify('شرح ارتباط اصلاح شد.', 'success'); } }} className="rounded p-1 text-slate-400 hover:text-blue-600" title="ویرایش شرح">
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
                             <button
                               type="button"
                               onClick={() => softDeleteModuleRecord(c.id)}
