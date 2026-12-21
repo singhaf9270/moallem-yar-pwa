@@ -53,15 +53,25 @@ export async function createBackupEnvelope(): Promise<BackupEnvelope> {
 
 export async function exportBackupFile(preferShare = false): Promise<'shared' | 'downloaded'> {
   const envelope = await createBackupEnvelope();
+  const backupAt = Date.now();
+  await db.appSettings.bulkPut([
+    { key: 'lastBackupAt', value: backupAt, updatedAt: backupAt },
+    { key: 'changesSinceBackup', value: 0, updatedAt: backupAt },
+  ]);
+
+  // فایل پشتیبان نیز باید وضعیت نهایی تنظیمات پشتیبان‌گیری را داشته باشد.
+  envelope.data.appSettings = [
+    ...envelope.data.appSettings.filter(
+      (item) => item.key !== 'lastBackupAt' && item.key !== 'changesSinceBackup'
+    ),
+    { key: 'lastBackupAt', value: backupAt, updatedAt: backupAt },
+    { key: 'changesSinceBackup', value: 0, updatedAt: backupAt },
+  ];
+
   const json = JSON.stringify(envelope, null, 2);
-  const safeDate = envelope.exportedJalali.replace(/\//g, '-');
+  const safeDate = envelope.exportedJalali.replace(/\\//g, '-');
   const filename = `moallem-yar-backup-${safeDate}.json`;
   const blob = new Blob([json], { type: 'application/json' });
-
-  await db.appSettings.bulkPut([
-    { key: 'lastBackupAt', value: Date.now(), updatedAt: Date.now() },
-    { key: 'changesSinceBackup', value: 0, updatedAt: Date.now() },
-  ]);
 
   if (preferShare && typeof navigator !== 'undefined' && navigator.share && navigator.canShare) {
     const file = new File([blob], filename, { type: 'application/json' });
@@ -74,7 +84,7 @@ export async function exportBackupFile(preferShare = false): Promise<'shared' | 
         });
         return 'shared';
       } catch {
-        // اگر کاربر کنسل کرد، دانلود معمولی انجام شود
+        // اگر کاربر کنسل کرد، دانلود معمولی انجام شود.
       }
     }
   }
@@ -86,26 +96,48 @@ export async function exportBackupFile(preferShare = false): Promise<'shared' | 
   document.body.appendChild(a);
   a.click();
   a.remove();
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   return 'downloaded';
 }
 
 export function validateBackupJson(rawText: string): BackupEnvelope {
-  const parsed = JSON.parse(rawText) as BackupEnvelope;
-  if (!parsed || parsed.app !== 'moallem-yar' || !parsed.data) {
+  const parsed = JSON.parse(rawText) as Partial<BackupEnvelope>;
+  const data = parsed?.data;
+
+  if (
+    !parsed ||
+    parsed.app !== 'moallem-yar' ||
+    !data ||
+    !Array.isArray(data.classes) ||
+    !Array.isArray(data.students) ||
+    !Array.isArray(data.moduleRecords) ||
+    !Array.isArray(data.moduleSettings) ||
+    (data.appSettings !== undefined && !Array.isArray(data.appSettings))
+  ) {
     throw new Error('فایل انتخاب‌شده معتبر نیست یا متعلق به معلم‌یار نمی‌باشد.');
   }
-  return parsed;
+
+  return {
+    ...(parsed as BackupEnvelope),
+    data: {
+      classes: data.classes,
+      students: data.students,
+      moduleRecords: data.moduleRecords,
+      moduleSettings: data.moduleSettings,
+      appSettings: data.appSettings ?? [],
+    },
+  };
 }
 
 /**
- * ادغام هوشمند (Merge) بر اساس جدیدترین updatedAt برای همگام‌سازی بدون خطا بین گوشی و لپ‌تاپ
+ * ادغام هوشمند بر اساس جدیدترین updatedAt؛ تنظیمات برنامه نیز با کلید یکتای خود ادغام می‌شوند.
  */
 export async function restoreBackup(
   envelope: BackupEnvelope,
   mode: 'merge' | 'replace'
 ): Promise<{ addedOrUpdated: number }> {
   let count = 0;
+  const incomingAppSettings = envelope.data.appSettings ?? [];
 
   await db.transaction(
     'rw',
@@ -117,18 +149,29 @@ export async function restoreBackup(
           db.students.clear(),
           db.moduleRecords.clear(),
           db.moduleSettings.clear(),
+          db.appSettings.clear(),
         ]);
-        await db.classes.bulkPut(envelope.data.classes ?? []);
-        await db.students.bulkPut(envelope.data.students ?? []);
-        await db.moduleRecords.bulkPut(envelope.data.moduleRecords ?? []);
-        await db.moduleSettings.bulkPut(envelope.data.moduleSettings ?? []);
+
+        await Promise.all([
+          db.classes.bulkPut(envelope.data.classes ?? []),
+          db.students.bulkPut(envelope.data.students ?? []),
+          db.moduleRecords.bulkPut(envelope.data.moduleRecords ?? []),
+          db.moduleSettings.bulkPut(envelope.data.moduleSettings ?? []),
+          db.appSettings.bulkPut(incomingAppSettings),
+        ]);
+
         count =
           (envelope.data.classes?.length ?? 0) +
           (envelope.data.students?.length ?? 0) +
-          (envelope.data.moduleRecords?.length ?? 0);
+          (envelope.data.moduleRecords?.length ?? 0) +
+          (envelope.data.moduleSettings?.length ?? 0) +
+          incomingAppSettings.length;
       } else {
         const mergeById = async <T extends { id: string; updatedAt: number }>(
-          table: { get: (id: string) => Promise<T | undefined>; put: (item: T) => Promise<unknown> },
+          table: {
+            get: (id: string) => Promise<T | undefined>;
+            put: (item: T) => Promise<unknown>;
+          },
           incoming: T[]
         ) => {
           for (const item of incoming) {
@@ -144,18 +187,21 @@ export async function restoreBackup(
         await mergeById(db.students, envelope.data.students ?? []);
         await mergeById(db.moduleRecords, envelope.data.moduleRecords ?? []);
         await mergeById(db.moduleSettings, envelope.data.moduleSettings ?? []);
+
+        for (const item of incomingAppSettings) {
+          const existing = await db.appSettings.get(item.key);
+          if (!existing || (item.updatedAt ?? 0) > (existing.updatedAt ?? 0)) {
+            await db.appSettings.put(item);
+            count++;
+          }
+        }
       }
 
-      await db.appSettings.put({
-        key: 'lastBackupAt',
-        value: Date.now(),
-        updatedAt: Date.now(),
-      });
-      await db.appSettings.put({
-        key: 'changesSinceBackup',
-        value: 0,
-        updatedAt: Date.now(),
-      });
+      const restoredAt = Date.now();
+      await db.appSettings.bulkPut([
+        { key: 'lastBackupAt', value: restoredAt, updatedAt: restoredAt },
+        { key: 'changesSinceBackup', value: 0, updatedAt: restoredAt },
+      ]);
     }
   );
 
