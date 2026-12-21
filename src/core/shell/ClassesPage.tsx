@@ -483,8 +483,8 @@ export const ClassesPage: React.FC = () => {
       <Modal
         open={Boolean(selectedStudent)}
         onClose={() => setSelectedStudent(null)}
-        title={`پرونده دانش‌آموز: ${selectedStudent?.fullName ?? ''}`}
-        maxWidth="max-w-xl"
+        title={selectedStudent?.fullName ?? 'پرونده دانش‌آموز'}
+        maxWidth="max-w-lg"
       >
         {selectedStudent && (
           <div className="space-y-4">
@@ -518,78 +518,64 @@ export const ClassesPage: React.FC = () => {
 
             {profileTab === 'info' ? (
               <div className="space-y-3">
-                <div>
-                  <label className="mb-1 block text-xs font-bold">نام و نام خانوادگی دانش‌آموز</label>
-                  <input type="text" value={editStudentName} onChange={(e) => setEditStudentName(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800" />
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-[11px] font-bold">نام و نام خانوادگی دانش‌آموز</label>
+                    <input type="text" value={editStudentName} onChange={(e) => setEditStudentName(e.target.value)}
+                      className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800" />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-bold">نام پدر</label>
+                    <input type="text" value={editFatherName} onChange={(e) => setEditFatherName(e.target.value)}
+                      autoComplete="off" placeholder="نام و نام خانوادگی پدر"
+                      className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800" />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-bold">شماره صندلی / کد دانش‌آموز</label>
+                    <input type="text" value={editSeatCode} onChange={(e) => setEditSeatCode(e.target.value)}
+                      className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800" />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-bold">تاریخ تولد (شمسی)</label>
+                    <input type="text" inputMode="numeric" dir="ltr" value={editBirthDate}
+                      onChange={(e) => setEditBirthDate(e.target.value.replace(/[^0-9۰-۹٠-٩/\-]/g, '').slice(0, 10))}
+                      placeholder="۱۳۹۰/۰۵/۲۱"
+                      className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800" />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-bold">کد ملی</label>
+                    <input type="password" inputMode="numeric" dir="ltr" maxLength={10} value={editNationalId}
+                      onChange={(e) => setEditNationalId(e.target.value.replace(/[^0-9۰-۹٠-٩]/g, '').slice(0, 10))}
+                      autoComplete="off" placeholder="••••••••••"
+                      className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm tracking-widest outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800" />
+                  </div>
+                  <div>
+                    <label className="mb-1 flex items-center gap-1.5 text-[11px] font-bold">
+                      <Phone className="h-3.5 w-3.5 text-slate-400" /> شماره تماس ولی
+                    </label>
+                    <input type="tel" dir="ltr" value={editPhone} onChange={(e) => setEditPhone(e.target.value)}
+                      placeholder="0912..."
+                      className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800" />
+                  </div>
                 </div>
+                <p className="rounded-lg bg-amber-50 px-3 py-2 text-[10px] leading-5 text-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+                  کد ملی مخفی نمایش داده می‌شود. فایل پشتیبان فعلی رمزنگاری نشده است؛ آن را در فضای امن نگهداری کنید.
+                </p>
                 <div>
-                  <label className="mb-1 block text-xs font-bold">نام پدر</label>
-                  <input type="text" value={editFatherName} onChange={(e) => setEditFatherName(e.target.value)}
-                    autoComplete="off" placeholder="نام و نام خانوادگی پدر"
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800" />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-bold">کد ملی</label>
-                  <input type="password" inputMode="numeric" dir="ltr" maxLength={10} value={editNationalId}
-                    onChange={(e) => setEditNationalId(e.target.value.replace(/[^0-9۰-۹٠-٩]/g, '').slice(0, 10))}
-                    autoComplete="off" placeholder="••••••••••"
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm tracking-widest outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800" />
-                  <p className="mt-1 text-[10px] text-slate-500">کد ملی به‌صورت مخفی نمایش داده می‌شود. فایل پشتیبان فعلی رمزنگاری نشده است؛ آن را در فضای امن نگهداری کنید.</p>
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-bold">تاریخ تولد (شمسی)</label>
-                  <input type="text" inputMode="numeric" dir="ltr" value={editBirthDate}
-                    onChange={(e) => setEditBirthDate(e.target.value.replace(/[^0-9۰-۹٠-٩/\-]/g, '').slice(0, 10))}
-                    placeholder="۱۳۹۰/۰۵/۲۱"
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800" />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-bold">شماره صندلی / کد دانش‌آموز</label>
-                  <input type="text" value={editSeatCode} onChange={(e) => setEditSeatCode(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800" />
-                </div>
-                <div>
-                  <label className="mb-1 flex items-center gap-1.5 text-xs font-bold">
-                    <Phone className="h-3.5 w-3.5 text-slate-400" />
-                    شماره تماس ولی
+                  <label className="mb-1 flex items-center gap-1.5 text-[11px] font-bold">
+                    <FileText className="h-3.5 w-3.5 text-slate-400" /> یادداشت آموزشی و رفتاری
                   </label>
-                  <input
-                    type="tel"
-                    dir="ltr"
-                    value={editPhone}
-                    onChange={(e) => setEditPhone(e.target.value)}
-                    placeholder="0912..."
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 flex items-center gap-1.5 text-xs font-bold">
-                    <FileText className="h-3.5 w-3.5 text-slate-400" />
-                    یادداشت آموزشی و رفتاری
-                  </label>
-                  <textarea
-                    rows={4}
-                    value={editNotes}
-                    onChange={(e) => setEditNotes(e.target.value)}
+                  <textarea rows={2} value={editNotes} onChange={(e) => setEditNotes(e.target.value)}
                     placeholder="نقاط قوت، نیاز به تمرین بیشتر، نکات مشاوره‌ای..."
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
-                  />
+                    className="w-full rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800" />
                 </div>
-                <div className="flex items-center justify-between pt-2">
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteStudent(selectedStudent)}
-                    className="flex items-center gap-1 rounded-xl px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                    حذف از کلاس
+                <div className="flex items-center justify-between border-t border-slate-100 pt-3 dark:border-slate-800">
+                  <button type="button" onClick={() => handleDeleteStudent(selectedStudent)}
+                    className="flex items-center gap-1 rounded-lg px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40">
+                    <Trash2 className="h-4 w-4" /> حذف از کلاس
                   </button>
-                  <button
-                    type="button"
-                    onClick={handleSaveStudentInfo}
-                    className="rounded-xl bg-blue-600 px-5 py-2 text-xs font-bold text-white hover:bg-blue-700"
-                  >
+                  <button type="button" onClick={handleSaveStudentInfo}
+                    className="rounded-lg bg-blue-600 px-5 py-2 text-xs font-bold text-white hover:bg-blue-700">
                     ذخیره تغییرات
                   </button>
                 </div>
