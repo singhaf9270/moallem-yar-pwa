@@ -71,3 +71,5 @@ export const PatternsLab:React.FC = () => {
   <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-400"><span>مناسب برای آموزش دیداری، گفت‌وگوی کلاسی و تمرین گروهی</span><button type="button" onClick={()=>{choose('counting');setCategory('همه');setMode('learn');}} className="font-bold text-indigo-600 dark:text-indigo-300"><RefreshCw className="ml-1 inline h-3 w-3"/>بازنشانی کارگاه</button></div>
  </div>;
 };
+
+export default PatternsLab;
