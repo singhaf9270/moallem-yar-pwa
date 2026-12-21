@@ -580,6 +580,7 @@ export const ClassesPage: React.FC = () => {
                   </button>
                 </div>
               </div>
+            ) : (
               <Suspense fallback={<div className="py-6 text-center text-xs">در حال بارگذاری...</div>}>
                 {(() => {
                   const mod = profileModuleTabs.find((m) => m.id === profileTab);
