@@ -16,7 +16,7 @@ import { reportCardModule } from './modules/report-card';
 import { monthlyReportModule } from './modules/monthly-report';
 
 /**
- * رجیستری مرکزی ماژول‌های معلم‌یار (نسخه ۳.۰ — ۱۴ ماژول مستقل)
+ * رجیستری مرکزی ماژول‌های معلم‌یار (نسخه ۳.۰ — ۱۵ ماژول مستقل)
  */
 export const MODULES: ToolModule[] = [
   attendanceModule,
@@ -33,7 +33,7 @@ export const MODULES: ToolModule[] = [
   whiteboardModule,
   groupMakerModule,
   reportCardModule,
-    monthlyReportModule,
+  monthlyReportModule,
 ];
 
 export function getModuleById(id: string): ToolModule | undefined {
