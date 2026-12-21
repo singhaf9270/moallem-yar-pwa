@@ -1,7 +1,7 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft, Check, Eye, EyeOff, ImageDown, Lightbulb, MonitorPlay,
-  Puzzle, RefreshCw, Shapes, Sparkles, Target
+  Bookmark, Puzzle, RefreshCw, Shapes, Sparkles, Target, Save, Trash2
 } from 'lucide-react';
 import { toPng } from 'html-to-image';
 import { Card } from '../../../../sdk/ui/Primitives';
@@ -12,6 +12,7 @@ import { useApp } from '../../../../core/context/AppContext';
 
 type Category = 'همه' | 'عددی' | 'هندسی' | 'تصویری' | 'ترکیبی';
 type Kind = 'number' | 'shapes' | 'dots' | 'polygon' | 'symmetry' | 'colors';
+interface SavedPattern { id: string; title: string; items: string[]; savedAt: number; }
 interface Pattern {
   id: string;
   title: string;
@@ -39,6 +40,16 @@ const PATTERNS: Pattern[] = [
   { id:'growing-dots', title:'الگوی رشد نقطه‌ای', category:'تصویری', kind:'dots', level:'متوسط', description:'افزودن یک ردیف در هر گام', rule:'تعداد نقطه‌ها ۱، ۳، ۶، ۱۰ و ... است.', explanation:'در هر گام یک نقطه بیشتر از گام قبل اضافه می‌شود؛ تعداد کل نقطه‌ها عدد مثلثی است.' },
   { id:'polygons', title:'رشد چندضلعی‌ها', category:'هندسی', kind:'polygon', level:'متوسط', description:'افزایش تعداد ضلع‌ها', rule:'از مثلث شروع می‌کنیم و هر بار یک ضلع می‌افزاییم.', explanation:'مثلث ۳ ضلع، چهارضلعی ۴ ضلع، پنج‌ضلعی ۵ ضلع و ... دارد.' },
   { id:'symmetry', title:'تقارن آینه‌ای', category:'هندسی', kind:'symmetry', level:'پیشرفته', description:'قرینه‌سازی دو سوی محور', rule:'نقطه‌های سمت راست، قرینه نقطه‌های سمت چپ‌اند.', explanation:'فاصله هر نقطه از محور با فاصله قرینه آن برابر است.' },
+
+  { id:'step-three', title:'افزایش سه‌تایی', category:'عددی', kind:'number', level:'آسان', description:'افزایش با گام سه‌واحدی', rule:'در هر مرحله ۳ واحد اضافه می‌شود.', explanation:'اختلاف هر دو جمله پیاپی را بررسی کن؛ اینجا فاصله همیشه ۳ است.', sequence:n=>Array.from({length:n},(_,i)=>4+i*3) },
+  { id:'halving', title:'نصف‌شدن پیاپی', category:'عددی', kind:'number', level:'پیشرفته', description:'تقسیم هر جمله بر ۲', rule:'هر جمله نصف جمله قبلی است.', explanation:'در این دنباله به‌جای جمع یا تفریق، هر بار عدد قبلی را بر ۲ تقسیم می‌کنیم.', sequence:n=>Array.from({length:n},(_,i)=>64/2**i) },
+  { id:'add-then-add', title:'گام‌های افزایشی', category:'عددی', kind:'number', level:'پیشرفته', description:'افزایش فاصله بین جمله‌ها', rule:'به‌ترتیب ۱، سپس ۲، سپس ۳ و ... اضافه می‌شود.', explanation:'فقط خود عددها را مقایسه نکن؛ مقدار افزایش در هر مرحله را هم بررسی کن.', sequence:n=>Array.from({length:n},(_,i)=>i*(i+1)/2+1) },
+  { id:'rotating-shapes', title:'چرخش شکل‌ها', category:'هندسی', kind:'shapes', level:'متوسط', description:'تغییر جهت و تکرار شکل', rule:'شکل‌ها با ترتیب مشخص تکرار می‌شوند.', explanation:'به ترتیب شکل‌ها و جهت قرارگیری آن‌ها توجه کن.' },
+  { id:'sides-growth', title:'رشد ضلع‌ها', category:'هندسی', kind:'polygon', level:'پیشرفته', description:'تغییر تعداد ضلع‌ها با گام دو', rule:'در هر مرحله دو ضلع اضافه می‌شود.', explanation:'تعداد ضلع‌ها را بشمار و اختلاف مرحله‌ها را پیدا کن.' },
+  { id:'two-color', title:'تناوب دو رنگ', category:'تصویری', kind:'colors', level:'آسان', description:'یکی در میان دو رنگ', rule:'دو رنگ به‌صورت یکی‌درمیان تکرار می‌شوند.', explanation:'چرخه تکرار را پیدا کن؛ پس از رنگ دوم دوباره رنگ اول می‌آید.' },
+  { id:'dot-rows', title:'ردیف‌های نقطه‌ای', category:'تصویری', kind:'dots', level:'متوسط', description:'افزودن یک نقطه در هر ردیف', rule:'هر ردیف یک نقطه بیشتر از ردیف قبل دارد.', explanation:'تعداد نقطه‌های هر ردیف را جداگانه بشمار.' },
+  { id:'mixed-count', title:'تناوب جمع و تفریق', category:'ترکیبی', kind:'number', level:'متوسط', description:'ترکیب دو تغییر متوالی', rule:'یک بار ۴ واحد اضافه و بار بعد ۲ واحد کم می‌شود.', explanation:'تغییرات را به دو دسته تقسیم کن و تناوب آن‌ها را بررسی کن.', sequence:n=>{const a=[3];for(let i=1;i<n;i++)a.push(a[i-1]+(i%2===1?4:-2));return a;} },
+  { id:'mixed-shapes', title:'ترکیب شکل و عدد', category:'ترکیبی', kind:'shapes', level:'پیشرفته', description:'پیوند تعداد و ترتیب شکل‌ها', rule:'چرخه شکل‌ها تکرار می‌شود و تعداد آن‌ها افزایش می‌یابد.', explanation:'هم‌زمان به نوع شکل و تعداد تکرار آن توجه کن.' },
 ];
 
 const CATEGORIES: { name: Category; hint: string; icon: string }[] = [
@@ -51,24 +62,6 @@ const CATEGORIES: { name: Category; hint: string; icon: string }[] = [
 const COLORS = ['#2563eb','#8b5cf6','#0d9488','#f59e0b'];
 const SHAPE_NAMES = ['دایره','مثلث','مربع','لوزی'];
 const COLOR_NAMES = ['آبی','بنفش','سبز'];
-const EXAMPLE_SETS: Record<string, string[]> = {
-  counting: ['۵، ۷، ۹، ۱۱، ۱۳ ← دو تا دو تا', '۱۰، ۱۵، ۲۰، ۲۵، ۳۰ ← پنج‌تا پنج‌تا', '۳، ۶، ۹، ۱۲، ۱۵ ← سه‌تا سه‌تا'],
-  odd: ['۱، ۳، ۵، ۷، ۹', '۱۱، ۱۳، ۱۵، ۱۷، ۱۹', '۲۱، ۲۳، ۲۵، ۲۷، ۲۹'],
-  squares: ['۱، ۴، ۹، ۱۶، ۲۵', '۳۶، ۴۹، ۶۴، ۸۱، ۱۰۰', '۱، ۹، ۲۵، ۴۹ ← مربع عددهای فرد'],
-  triangular: ['۱، ۳، ۶، ۱۰، ۱۵', '۲۱، ۲۸، ۳۶، ۴۵', '۱، ۳، ۶، ۱۰، ۱۵، ۲۱'],
-  fibonacci: ['۱، ۱، ۲، ۳، ۵، ۸، ۱۳', '۲، ۲، ۴، ۶، ۱۰، ۱۶', '۳، ۴، ۷، ۱۱، ۱۸، ۲۹'],
-  doubling: ['۱، ۲، ۴، ۸، ۱۶', '۳، ۶، ۱۲، ۲۴، ۴۸', '۵، ۱۰، ۲۰، ۴۰، ۸۰'],
-  descending: ['۳۰، ۲۷، ۲۴، ۲۱، ۱۸', '۵۰، ۴۵، ۴۰، ۳۵، ۳۰', '۱۰۰، ۹۰، ۸۰، ۷۰، ۶۰'],
-  multiples: ['۵، ۱۰، ۱۵، ۲۰، ۲۵', '۷، ۱۴، ۲۱، ۲۸، ۳۵', '۹، ۱۸، ۲۷، ۳۶، ۴۵'],
-  primes: ['۲، ۳، ۵، ۷، ۱۱، ۱۳', '۱۷، ۱۹، ۲۳، ۲۹، ۳۱', 'عددهای اول بین ۱۰ تا ۳۰: ۱۱، ۱۳، ۱۷، ۱۹، ۲۳، ۲۹'],
-  alternating: ['۲، ۴، ۳، ۵، ۴، ۶', '۱۰، ۲۰، ۱۵، ۲۵، ۲۰، ۳۰', '۱، ۳، ۲، ۴، ۳، ۵'],
-  shapes: ['○، △، □، ◇، ○، △', '△، △، □، △، △، □', '○، □، ○، □، ○، □'],
-  colors: ['قرمز، زرد، آبی؛ تکرار', 'سبز، سبز، بنفش؛ تکرار', 'روشن، تیره، روشن، تیره'],
-  'growing-dots': ['۱، ۳، ۶، ۱۰، ۱۵ نقطه', '۲، ۴، ۶، ۸، ۱۰ نقطه', '۱، ۴، ۹، ۱۶ نقطه در آرایش مربعی'],
-  polygons: ['مثلث، چهارضلعی، پنج‌ضلعی، شش‌ضلعی', 'پنج‌ضلعی، شش‌ضلعی، هفت‌ضلعی', 'مثلث، پنج‌ضلعی، هفت‌ضلعی'],
-  symmetry: ['دو نقطه در دو سوی محور؛ سپس چهار نقطه', 'قرینه‌سازی شکل پروانه در دو طرف محور', 'الگوی نقطه‌ای با فاصله برابر از محور'],
-};
-
 function polygonPoints(sides:number,radius=27){
   return Array.from({length:sides},(_,i)=>{
     const a=Math.PI*2*i/sides-Math.PI/2;
@@ -106,6 +99,16 @@ export const PatternsLab:React.FC = () => {
   const [customMode,setCustomMode]=useState(false);
   const [customTitle,setCustomTitle]=useState('الگوی ساخته‌شده من');
   const [customItems,setCustomItems]=useState('۱، ۳، ۵، ۷، ۹، ۱۱');
+  const [savedPatterns,setSavedPatterns]=useState<SavedPattern[]>(()=>{
+    try {
+      const raw=localStorage.getItem('moallemyar-patterns-saved-v1');
+      return raw?JSON.parse(raw) as SavedPattern[]:[];
+    } catch { return []; }
+  });
+  useEffect(()=>{
+    try { localStorage.setItem('moallemyar-patterns-saved-v1',JSON.stringify(savedPatterns)); }
+    catch { notify('ذخیره الگوها در این مرورگر ممکن نیست.','error'); }
+  },[savedPatterns,notify]);
   const customValues=useMemo(()=>customItems.split(/[،,؛;\n]+/).map(v=>v.trim()).filter(Boolean).slice(0,6),[customItems]);
   const visible=useMemo(()=>PATTERNS.filter(p=>category==='همه'||p.category===category),[category]);
   const active=PATTERNS.find(p=>p.id===activeId)??PATTERNS[0];
@@ -113,6 +116,27 @@ export const PatternsLab:React.FC = () => {
   const nextNumber=sequence[5];
   const nextLabel=active.kind==='shapes'?SHAPE_NAMES[5%4]:active.kind==='colors'?COLOR_NAMES[5%3]:active.kind==='polygon'?'هشت‌ضلعی':active.kind==='dots'?'۲۱ نقطه':active.kind==='symmetry'?'۷ جفت نقطه':String(nextNumber??'');
 
+  const saveCustomPattern=()=>{
+    const title=customTitle.trim();
+    const items=customValues;
+    if(!title){notify('برای الگو یک عنوان بنویسید.','warn');return;}
+    if(items.length<2){notify('برای ذخیره الگو دست‌کم دو مرحله وارد کنید.','warn');return;}
+    const saved:SavedPattern={id:`custom-${Date.now()}`,title,items:[...items],savedAt:Date.now()};
+    setSavedPatterns(current=>[saved,...current]);
+    notify('الگوی دلخواه ذخیره شد.','success');
+  };
+  const loadCustomPattern=(pattern:SavedPattern)=>{
+    setCustomTitle(pattern.title);
+    setCustomItems(pattern.items.join('، '));
+    setCustomMode(true);
+    setMode('learn');
+    setShowAnswer(false);
+    notify('الگوی ذخیره‌شده بارگذاری شد.','success');
+  };
+  const deleteCustomPattern=(id:string)=>{
+    setSavedPatterns(current=>current.filter(item=>item.id!==id));
+    notify('الگوی ذخیره‌شده حذف شد.','success');
+  };
   const choose=(id:string)=>{setActiveId(id);setShowAnswer(false);setShowRule(true);};
   const selectCategory=(value:Category)=>{
     setCategory(value);
@@ -187,7 +211,26 @@ export const PatternsLab:React.FC = () => {
 
       <div className="rounded-2xl border border-indigo-200 bg-indigo-50/60 p-4 dark:border-indigo-900/70 dark:bg-indigo-950/20">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div><h4 className="text-xs font-black text-slate-800 dark:text-white">سازنده الگوی دلخواه</h4><p className="mt-1 text-[10px] text-slate-500">عنوان و عبارت‌های الگو را وارد کنید؛ پیش‌نمایش در فضای یادگیری به‌روز می‌شود.</p></div><button type="button" onClick={()=>setCustomMode(v=>!v)} className="rounded-xl bg-indigo-600 px-3 py-2 text-[10px] font-extrabold text-white">{customMode?'بازگشت به الگوهای آماده':'ساخت الگوی دلخواه'}</button></div>
-        {customMode&&<div className="grid gap-3 sm:grid-cols-2"><label className="block text-[10px] font-bold text-slate-600 dark:text-slate-300">عنوان الگو<input value={customTitle} onChange={e=>setCustomTitle(e.target.value)} maxLength={60} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs text-slate-800 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white" placeholder="مثلاً شمارش پنج‌تا پنج‌تا"/></label><label className="block text-[10px] font-bold text-slate-600 dark:text-slate-300">عبارت‌های الگو (با ویرگول جدا کنید)<textarea value={customItems} onChange={e=>setCustomItems(e.target.value)} rows={2} className="mt-1.5 w-full resize-y rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs leading-6 text-slate-800 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white" placeholder="۱، ۳، ۵، ۷، ۹، ۱۱"/></label><p className="text-[10px] leading-5 text-slate-500 sm:col-span-2">حداکثر ۶ مرحله نمایش داده می‌شود. برای الگوهای تصویری می‌توانید از نمادها و ایموجی‌ها هم استفاده کنید؛ مثل: 🔴، 🔵، 🔴، 🔵</p></div>}
+        {customMode&&<div className="space-y-3">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="block text-[10px] font-bold text-slate-600 dark:text-slate-300">عنوان الگو<input value={customTitle} onChange={e=>setCustomTitle(e.target.value)} maxLength={60} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs text-slate-800 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white" placeholder="مثلاً شمارش پنج‌تا پنج‌تا"/></label>
+            <label className="block text-[10px] font-bold text-slate-600 dark:text-slate-300">عبارت‌های الگو (با ویرگول جدا کنید)<textarea value={customItems} onChange={e=>setCustomItems(e.target.value)} rows={2} className="mt-1.5 w-full resize-y rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs leading-6 text-slate-800 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white" placeholder="۱، ۳، ۵، ۷، ۹، ۱۱"/></label>
+            <p className="text-[10px] leading-5 text-slate-500 sm:col-span-2">مرحله‌ها را با ویرگول یا رفتن به خط بعد جدا کنید. عدد، واژه، نماد و ایموجی قابل استفاده است.</p>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[10px] text-slate-500">{savedPatterns.length?toPersianDigits(savedPatterns.length)+' الگوی ذخیره‌شده':'هنوز الگویی ذخیره نکرده‌اید.'}</span>
+            <button type="button" onClick={saveCustomPattern} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2.5 text-[10px] font-extrabold text-white hover:bg-emerald-700"><Save className="h-3.5 w-3.5"/>ذخیره این الگو</button>
+          </div>
+          {savedPatterns.length>0&&<div className="space-y-2 border-t border-indigo-100 pt-3 dark:border-indigo-900/60">
+            <div className="flex items-center gap-2 text-[10px] font-black text-slate-700 dark:text-slate-200"><Bookmark className="h-3.5 w-3.5"/>الگوهای ذخیره‌شده</div>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {savedPatterns.map(pattern=><div key={pattern.id} className="flex min-w-0 items-center gap-2 rounded-xl border border-slate-200 bg-white p-2.5 dark:border-slate-700 dark:bg-slate-900">
+                <button type="button" onClick={()=>loadCustomPattern(pattern)} className="min-w-0 flex-1 text-right"><span className="block truncate text-[11px] font-extrabold text-slate-800 dark:text-white">{pattern.title}</span><span className="mt-1 block truncate text-[9px] text-slate-500">{pattern.items.join('، ')}</span></button>
+                <button type="button" onClick={()=>deleteCustomPattern(pattern.id)} aria-label={'حذف '+pattern.title} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30"><Trash2 className="h-3.5 w-3.5"/></button>
+              </div>)}
+            </div>
+          </div>}
+        </div>}
       </div>
       <Card className="overflow-hidden p-0">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-4 dark:border-slate-800 sm:px-5">
@@ -200,15 +243,6 @@ export const PatternsLab:React.FC = () => {
           <div dir="rtl" className="grid grid-cols-3 gap-2 sm:grid-cols-6 sm:gap-3">{Array.from({length:6},(_,i)=>tile(i))}</div>
           {mode==='learn'&&showRule&&<div className="rounded-2xl border border-indigo-100 bg-white/90 p-4 dark:border-indigo-900/70 dark:bg-slate-900/90"><div className="flex items-center gap-2 text-[10px] font-extrabold text-indigo-700 dark:text-indigo-300"><Lightbulb className="h-4 w-4"/>قانون این الگو</div><p className="mt-2 text-sm font-black leading-7 text-slate-800 dark:text-slate-100">{active.rule}</p></div>}
           {mode==='learn'&&<div className="rounded-2xl border border-slate-200/80 bg-white/70 p-4 dark:border-slate-800 dark:bg-slate-900/60"><div className="text-[10px] font-extrabold text-slate-700 dark:text-slate-200">چطور الگو را کشف کنیم؟</div><p className="mt-1.5 text-xs leading-6 text-slate-600 dark:text-slate-300">{active.explanation}</p></div>}
-          <div className="rounded-2xl border border-violet-100 bg-violet-50/70 p-4 dark:border-violet-900/60 dark:bg-violet-950/20">
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-[10px] font-extrabold text-violet-800 dark:text-violet-200"><Sparkles className="h-4 w-4"/>نمونه‌های متنوع از این نوع الگو</div>
-              <span className="text-[9px] text-violet-600/70 dark:text-violet-300/70">{toPersianDigits((EXAMPLE_SETS[active.id]??[]).length)} مثال</span>
-            </div>
-            <div className="grid gap-2 sm:grid-cols-3">
-              {(EXAMPLE_SETS[active.id]??[]).map((example,i)=><div key={i} className="rounded-xl border border-violet-100/80 bg-white/90 px-3 py-3 text-[11px] font-bold leading-6 text-slate-700 dark:border-violet-900/50 dark:bg-slate-900/80 dark:text-slate-200"><span className="mb-1 block text-[9px] font-black text-violet-500">مثال {toPersianDigits(i+1)}</span>{example}</div>)}
-            </div>
-          </div>
           {mode==='practice'&&<div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-100 bg-white/90 p-4 dark:border-indigo-900/70 dark:bg-slate-900/90"><div><div className="text-xs font-extrabold text-slate-800 dark:text-white">گام بعدی چه خواهد بود؟</div><p className="mt-1 text-[10px] text-slate-500">با توجه به مرحله‌های قبلی، ادامه الگو را حدس بزنید.</p></div><button type="button" onClick={()=>setShowAnswer(v=>!v)} className="rounded-xl bg-indigo-600 px-4 py-2.5 text-[11px] font-extrabold text-white transition hover:bg-indigo-700">{showAnswer?'پنهان‌کردن پاسخ':'بررسی پاسخ'}</button></div>}
           {mode==='practice'&&showRule&&<div className="rounded-xl border border-amber-200 bg-amber-50/80 p-3 text-xs leading-6 text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-100"><span className="font-black">راهنمای معلم: </span>{active.rule}</div>}
         </div>
