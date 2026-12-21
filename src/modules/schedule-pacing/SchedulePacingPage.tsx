@@ -9,6 +9,7 @@ import {
   Sparkles,
   Trash2,
   TrendingUp,
+  Pencil,
 } from 'lucide-react';
 import { useApp } from '../../core/context/AppContext';
 import {
@@ -50,6 +51,7 @@ export const SchedulePacingPage: React.FC = () => {
   // مودال ساخت کتاب هوشمند جدید
   const defaultDates = useMemo(() => getDefaultAcademicDates(), []);
   const [addBookOpen, setAddBookOpen] = useState(false);
+  const [editingBookId, setEditingBookId] = useState<string | null>(null);
   const [bookTitle, setBookTitle] = useState('');
   const [bookTotalPages, setBookTotalPages] = useState('140');
   const [bookChapterCount, setBookChapterCount] = useState('7');
@@ -147,8 +149,9 @@ export const SchedulePacingPage: React.FC = () => {
     setSelectedBookId(id);
     setBookTitle('');
     setBookChapterNamesText('');
+    setEditingBookId(null);
     setAddBookOpen(false);
-    notify('بودجه‌بندی هوشمند کتاب با تقسیم‌بندی خودکار ماهانه ساخته شد!', 'success');
+    notify(editingBookId ? 'مشخصات کتاب اصلاح شد.' : 'بودجه‌بندی هوشمند کتاب با تقسیم‌بندی خودکار ماهانه ساخته شد!', 'success');
   };
 
   const updateCurrentPage = async (rec: (typeof bookRecs)[0], nextPage: number) => {
@@ -226,6 +229,21 @@ export const SchedulePacingPage: React.FC = () => {
                           {p.title}
                         </button>
                         {active && (
+                          <button type="button" onClick={() => {
+                            setEditingBookId(b.id);
+                            setBookTitle(p.title);
+                            setBookTotalPages(String(p.totalPages));
+                            setBookCurrentPage(String(p.currentPage));
+                            setBookStartDate(p.startDateJalali);
+                            setBookEndDate(p.endDateJalali);
+                            setBookChapterCount(String(p.chapters.length));
+                            setBookChapterNamesText(p.chapters.map((chapter) => chapter.title).join('\n'));
+                            setAddBookOpen(true);
+                          }} className="rounded p-0.5 hover:bg-white/20" title="ویرایش مشخصات کتاب">
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                        {active && (
                           <button
                             type="button"
                             onClick={() => {
@@ -245,7 +263,7 @@ export const SchedulePacingPage: React.FC = () => {
 
                 <button
                   type="button"
-                  onClick={() => setAddBookOpen(true)}
+                  onClick={() => { setEditingBookId(null); setBookTitle(''); setBookTotalPages('140'); setBookChapterCount('7'); setBookChapterNamesText(''); setBookStartDate(defaultDates.start); setBookEndDate(defaultDates.end); setBookCurrentPage('0'); setAddBookOpen(true); }}
                   className="flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-indigo-700"
                 >
                   <Plus className="h-4 w-4" />
@@ -603,6 +621,17 @@ export const SchedulePacingPage: React.FC = () => {
                               {sl.payload.note ? ` • ${String(sl.payload.note)}` : ''}
                             </div>
                           </button>
+                          <div className="flex shrink-0 items-center gap-1">
+                          <button type="button" onClick={async () => {
+                            const nextTime = window.prompt('اصلاح ساعت زنگ', String(sl.payload.timeSlot ?? ''));
+                            if (nextTime === null) return;
+                            const nextNote = window.prompt('اصلاح یادداشت زنگ', String(sl.payload.note ?? ''));
+                            if (nextNote === null) return;
+                            await saveModuleRecord({ ...sl, payload: { ...sl.payload, timeSlot: nextTime.trim(), note: nextNote.trim() } });
+                            notify('برنامه این زنگ اصلاح شد.', 'success');
+                          }} className="rounded-lg p-1 text-slate-400 hover:text-blue-600" title="ویرایش زنگ">
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
                           <button
                             type="button"
                             onClick={() => softDeleteModuleRecord(sl.id)}
@@ -610,6 +639,7 @@ export const SchedulePacingPage: React.FC = () => {
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -624,8 +654,8 @@ export const SchedulePacingPage: React.FC = () => {
       {/* مودال تعریف کتاب هوشمند */}
       <Modal
         open={addBookOpen}
-        onClose={() => setAddBookOpen(false)}
-        title="تعریف کتاب برای بودجه‌بندی هوشمند"
+        onClose={() => { setAddBookOpen(false); setEditingBookId(null); }}
+        title={editingBookId ? 'ویرایش مشخصات کتاب' : 'تعریف کتاب برای بودجه‌بندی هوشمند'}
         maxWidth="max-w-lg"
       >
         <form onSubmit={handleCreateSmartBook} className="space-y-3">
