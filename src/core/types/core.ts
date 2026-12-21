@@ -23,6 +23,9 @@ export interface Student {
   fullName: string;
   seatCode?: string;
   parentPhone?: string;
+  fatherName?: string;
+  nationalId?: string;
+  birthDate?: string;
   notes?: string;
   tags?: string[];
   createdAt: number;
