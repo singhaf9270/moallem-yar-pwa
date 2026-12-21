@@ -56,30 +56,49 @@ export const PresenterPage: React.FC = () => {
           const total = Number(payload.data?.totalSec ?? 1);
           const mins = Math.floor(rem / 60);
           const secs = rem % 60;
-          const pct = total > 0 ? Math.round((rem / total) * 100) : 0;
+          const pct = total > 0 ? Math.max(0, Math.min(100, Math.round((rem / total) * 100))) : 0;
+          const running = Boolean(payload.data?.running);
+          const finished = rem === 0;
+          const critical = rem <= 30 && rem > 0;
+          const digitsClass = (finished || critical) ? 'text-rose-300' : 'text-white';
           return (
-            <div className="w-full max-w-2xl space-y-6">
-              <div className="text-2xl font-extrabold text-sky-200">{payload.title}</div>
-              <div
-                dir="ltr"
-                className={`font-mono text-8xl font-black sm:text-9xl ${
-                  rem <= 30 && rem > 0 ? 'animate-pulse text-rose-400' : 'text-white'
-                }`}
-              >
-                {toPersianDigits(String(mins).padStart(2, '0'))}:
-                {toPersianDigits(String(secs).padStart(2, '0'))}
+            <section className="w-full max-w-6xl space-y-8 sm:space-y-12">
+              <div className="space-y-3">
+                <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-sm font-bold text-sky-100">
+                  <span className={"h-2.5 w-2.5 rounded-full " + (finished ? 'bg-rose-400' : running ? 'animate-pulse bg-emerald-400' : 'bg-amber-300')} />
+                  {finished ? 'زمان به پایان رسید' : running ? 'آزمون در حال برگزاری است' : 'تایمر متوقف است'}
+                </div>
+                <h1 className="mx-auto max-w-4xl text-2xl font-black leading-relaxed text-sky-100 sm:text-4xl">
+                  {payload.title || 'زمان باقی‌مانده'}
+                </h1>
               </div>
-              <div className="h-5 overflow-hidden rounded-full bg-white/10">
-                <div
-                  className={`h-full rounded-full transition-all duration-500 ${
-                    pct > 30 ? 'bg-gradient-to-l from-amber-400 to-orange-500' : 'bg-rose-500'
-                  }`}
-                  style={{ width: `${pct}%` }}
-                />
+              <div dir="ltr" className="mx-auto grid w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-[2rem] border border-white/15 bg-slate-950/45 p-3 shadow-2xl shadow-black/30 backdrop-blur-md sm:gap-6 sm:p-8">
+                <div className="min-w-0 rounded-3xl border border-white/10 bg-white/[0.06] px-2 py-6 sm:px-6 sm:py-10">
+                  <div dir="ltr" className={"font-[Vazirmatn] text-[clamp(4.5rem,13vw,10rem)] font-black leading-none tabular-nums tracking-tight " + digitsClass}>
+                    {toPersianDigits(String(mins).padStart(2, '0'))}
+                  </div>
+                  <div className="mt-4 text-sm font-bold tracking-wide text-slate-300 sm:text-lg">دقیقه</div>
+                </div>
+                <div className={"pb-8 text-5xl font-black sm:pb-10 sm:text-8xl " + (critical ? 'text-rose-300' : 'text-amber-300')}>:</div>
+                <div className="min-w-0 rounded-3xl border border-white/10 bg-white/[0.06] px-2 py-6 sm:px-6 sm:py-10">
+                  <div dir="ltr" className={"font-[Vazirmatn] text-[clamp(4.5rem,13vw,10rem)] font-black leading-none tabular-nums tracking-tight " + digitsClass}>
+                    {toPersianDigits(String(secs).padStart(2, '0'))}
+                  </div>
+                  <div className="mt-4 text-sm font-bold tracking-wide text-slate-300 sm:text-lg">ثانیه</div>
+                </div>
               </div>
-            </div>
+              <div className="mx-auto w-full max-w-5xl space-y-3">
+                <div className="flex items-center justify-between text-sm font-bold text-slate-300">
+                  <span>زمان باقی‌مانده</span>
+                  <span>{toPersianDigits(pct)}٪</span>
+                </div>
+                <div className="h-4 overflow-hidden rounded-full border border-white/10 bg-white/10 sm:h-6">
+                  <div className={"h-full rounded-full transition-[width] duration-700 " + (critical || finished ? 'bg-rose-500' : 'bg-gradient-to-l from-amber-300 via-amber-400 to-orange-500')} style={{ width: String(pct) + '%' }} />
+                </div>
+              </div>
+            </section>
           );
-        })()}
+        })()}}
 
         {payload.kind === 'groups' && (() => {
           const groups = (payload.data?.groups as string[][]) ?? [];
