@@ -100,10 +100,10 @@ export const CreatorSupportSection: React.FC = () => {
 
         <a
           className="ot-donation-button"
-          href="https://reymit.ir/singhaf9270"
+          href="https://ble.ir/obsidiandonate/"
           target="_blank"
           rel="noopener noreferrer"
-          aria-label="حمایت مالی از سازنده در ریمیت"
+          aria-label="حمایت مالی از سازنده در بله"
         >
           حمایت مالی ↗
         </a>
