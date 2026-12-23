@@ -53,6 +53,6 @@ npm run dev
 * **کانال بله:** [ble.ir/obsidiantut](https://ble.ir/obsidiantut)
 * **کانال تلگرام:** [t.me/obsidiantut](https://t.me/obsidiantut)
 * **کانال یوتیوب:** [youtube.com/@obsidiantut](https://youtube.com/@obsidiantut)
-* **حمایت مالی (ریمیت):** [reymit.ir/singhaf9270](https://reymit.ir/singhaf9270)
+* **حمایت مالی در بله:** [reymit.ir/singhaf9270](https://ble.ir/obsidiandonate/)
 
 </div>
