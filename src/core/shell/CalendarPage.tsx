@@ -29,7 +29,10 @@ const FIXED_OCCASIONS: Record<string, string[]> = {
 };
 
 const pad = (n: number) => String(n).padStart(2, '0');
-const parseDate = (value: string) => value.split('/').map(Number);
+const parseDate = (value: string): [number, number, number] => {
+  const parts = value.split('/').map(Number);
+  return [parts[0] ?? 0, parts[1] ?? 1, parts[2] ?? 1];
+};
 const makeDate = (y: number, m: number, d: number) => `${y}/${pad(m)}/${pad(d)}`;
 const toDate = (value: string) => {
   const [y, m, d] = parseDate(value);
