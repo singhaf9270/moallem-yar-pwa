@@ -74,8 +74,7 @@ export const CalendarPage: React.FC = () => {
         const gy = ymd.getFullYear();
         const gm = ymd.getMonth() + 1;
         const gd = ymd.getDate();
-        // Gregorian-to-Jalali is imported lazily below through the shared SDK.
-        return gregorianPartsToJalali(gy, gm, gd);
+        return gregorianToJalali(gy, gm, gd);
       })();
       cells.push({
         date: makeDate(jy, jm, jd),
@@ -136,7 +135,7 @@ export const CalendarPage: React.FC = () => {
     setMonth(`${targetYear}/${pad(targetMonth)}`);
   };
   const goToday = () => {
-    const today = todayJalaliLocal();
+    const today = todayJalali();
     setSelectedDateJalali(today);
     setMonth(monthKey(today));
   };
@@ -190,7 +189,7 @@ export const CalendarPage: React.FC = () => {
           {WEEKDAYS.map((day) => <div key={day} className="py-2 text-center text-[10px] font-bold text-slate-500 sm:text-xs">{day}</div>)}
           {calendarDays.map((cell) => {
             const selected = cell.date === selectedDateJalali;
-            const today = cell.date === todayJalaliLocal();
+            const today = cell.date === todayJalali();
             const occasions = eventsForDate(cell.date);
             const hasRecords = monthRecordDates.has(cell.date);
             return <button key={cell.date} onClick={() => selectDay(cell.date)} aria-pressed={selected}
@@ -276,6 +275,3 @@ const InfoCard: React.FC<{ icon: React.ReactNode; title: string; count: string; 
   </div>
 );
 
-// Shared Jalali conversion helpers keep date arithmetic independent from locale formatting.
-const gregorianPartsToJalali = (y: number, m: number, d: number) => gregorianToJalali(y, m, d);
-const todayJalaliLocal = () => todayJalali();
