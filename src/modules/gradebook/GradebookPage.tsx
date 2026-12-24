@@ -145,7 +145,7 @@ export const GradebookPage: React.FC = () => {
       moduleId: 'gradebook',
       classId: activeClassId,
       studentId,
-      dateJalali: todayJalali(),
+      dateJalali: selectedDateJalali,
       type: 'score',
       payload: {
         columnId,
@@ -159,7 +159,7 @@ export const GradebookPage: React.FC = () => {
       moduleId: 'gradebook',
       classId: activeClassId,
       studentId,
-      dateJalali: todayJalali(),
+      dateJalali: selectedDateJalali,
       type: 'bonus',
       payload: { delta },
     });
