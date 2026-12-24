@@ -8,6 +8,11 @@ import type {
 } from '../types/core';
 import { todayJalali } from '../../sdk/jalali';
 import { eventBus } from '../event-bus/eventBus';
+import {
+  decryptBackupEnvelope,
+  encryptBackupText,
+  type EncryptedBackupEnvelope,
+} from '../security/cryptoService';
 
 export interface BackupEnvelope {
   app: 'moallem-yar';
@@ -51,26 +56,12 @@ export async function createBackupEnvelope(): Promise<BackupEnvelope> {
   };
 }
 
-export async function exportBackupFile(preferShare = false): Promise<'shared' | 'downloaded'> {
-  const envelope = await createBackupEnvelope();
-  const backupAt = Date.now();
-  await db.appSettings.bulkPut([
-    { key: 'lastBackupAt', value: backupAt, updatedAt: backupAt },
-    { key: 'changesSinceBackup', value: 0, updatedAt: backupAt },
-  ]);
-
-  // فایل پشتیبان نیز باید وضعیت نهایی تنظیمات پشتیبان‌گیری را داشته باشد.
-  envelope.data.appSettings = [
-    ...envelope.data.appSettings.filter(
-      (item) => item.key !== 'lastBackupAt' && item.key !== 'changesSinceBackup'
-    ),
-    { key: 'lastBackupAt', value: backupAt, updatedAt: backupAt },
-    { key: 'changesSinceBackup', value: 0, updatedAt: backupAt },
-  ];
-
-  const json = JSON.stringify(envelope, null, 2);
-  const safeDate = envelope.exportedJalali.split('/').join('-');
-  const filename = `moallem-yar-backup-${safeDate}.json`;
+async function deliverBackupBlob(
+  json: string,
+  filename: string,
+  exportedJalali: string,
+  preferShare: boolean
+): Promise<'shared' | 'downloaded'> {
   const blob = new Blob([json], { type: 'application/json' });
 
   if (preferShare && typeof navigator !== 'undefined' && navigator.share && navigator.canShare) {
@@ -79,7 +70,7 @@ export async function exportBackupFile(preferShare = false): Promise<'shared' | 
       try {
         await navigator.share({
           title: 'پشتیبان معلم‌یار',
-          text: `فایل پشتیبان کامل معلم‌یار (${envelope.exportedJalali})`,
+          text: `فایل پشتیبان معلم‌یار (${exportedJalali})`,
           files: [file],
         });
         return 'shared';
@@ -98,6 +89,72 @@ export async function exportBackupFile(preferShare = false): Promise<'shared' | 
   a.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   return 'downloaded';
+}
+
+export async function exportBackupFile(
+  preferShare = false,
+  encryptionPassword?: string
+): Promise<'shared' | 'downloaded'> {
+  const envelope = await createBackupEnvelope();
+  const backupAt = Date.now();
+  await db.appSettings.bulkPut([
+    { key: 'lastBackupAt', value: backupAt, updatedAt: backupAt },
+    { key: 'changesSinceBackup', value: 0, updatedAt: backupAt },
+  ]);
+
+  envelope.data.appSettings = [
+    ...envelope.data.appSettings.filter(
+      (item) => item.key !== 'lastBackupAt' && item.key !== 'changesSinceBackup'
+    ),
+    { key: 'lastBackupAt', value: backupAt, updatedAt: backupAt },
+    { key: 'changesSinceBackup', value: 0, updatedAt: backupAt },
+  ];
+
+  const plainJson = JSON.stringify(envelope, null, 2);
+  const safeDate = envelope.exportedJalali.split('/').join('-');
+
+  if (encryptionPassword && encryptionPassword.trim().length > 0) {
+    const encryptedEnv = await encryptBackupText(
+      plainJson,
+      encryptionPassword.trim(),
+      envelope.exportedAt,
+      envelope.exportedJalali
+    );
+    const filename = `moallem-yar-backup-encrypted-${safeDate}.json`;
+    return deliverBackupBlob(
+      JSON.stringify(encryptedEnv, null, 2),
+      filename,
+      envelope.exportedJalali,
+      preferShare
+    );
+  }
+
+  const filename = `moallem-yar-backup-${safeDate}.json`;
+  return deliverBackupBlob(plainJson, filename, envelope.exportedJalali, preferShare);
+}
+
+export function isEncryptedBackupJson(rawText: string): boolean {
+  try {
+    const parsed = JSON.parse(rawText) as Partial<EncryptedBackupEnvelope>;
+    return (
+      parsed?.app === 'moallem-yar' &&
+      parsed?.encrypted === true &&
+      typeof parsed.ciphertext === 'string' &&
+      typeof parsed.iv === 'string' &&
+      typeof parsed.salt === 'string'
+    );
+  } catch {
+    return false;
+  }
+}
+
+export async function decryptAndValidateBackupJson(
+  rawText: string,
+  password: string
+): Promise<BackupEnvelope> {
+  const parsed = JSON.parse(rawText) as EncryptedBackupEnvelope;
+  const decryptedText = await decryptBackupEnvelope(parsed, password);
+  return validateBackupJson(decryptedText);
 }
 
 export function validateBackupJson(rawText: string): BackupEnvelope {
@@ -129,9 +186,6 @@ export function validateBackupJson(rawText: string): BackupEnvelope {
   };
 }
 
-/**
- * ادغام هوشمند بر اساس جدیدترین updatedAt؛ تنظیمات برنامه نیز با کلید یکتای خود ادغام می‌شوند.
- */
 export async function restoreBackup(
   envelope: BackupEnvelope,
   mode: 'merge' | 'replace'

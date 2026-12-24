@@ -18,6 +18,7 @@ import { toPersianDigits } from '../../sdk/jalali';
 import { openPresenterWindow } from '../presenter/presenterChannel';
 import { exportBackupFile } from '../backup/backupService';
 import { seedDemoClass } from '../db/database';
+import { BirthdayWidget } from '../birthdays/BirthdayWidget';
 import type { WorkContext } from '../types/core';
 
 const CONTEXTS: { id: WorkContext; label: string; desc: string; icon: React.ReactNode }[] = [
@@ -75,6 +76,9 @@ export const DashboardPage: React.FC = () => {
         </div>
         <JalaliDateBar />
       </div>
+
+      {/* ویجت یادآوری تولد (فقط در صورت وجود تولد امروز یا ۷ روز آینده نمایش داده می‌شود) */}
+      <BirthdayWidget />
 
       {changesSinceBackup >= 25 && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
@@ -204,7 +208,7 @@ export const DashboardPage: React.FC = () => {
         </Card>
       )}
 
-      {/* ویجت‌های تزریقی ماژول‌های فعال (مثل رادار افت تحصیلی) */}
+      {/* ویجت‌های تزریقی ماژول‌های فعال */}
       {activeClassId && widgetModules.length > 0 && (
         <div className="space-y-3">
           {widgetModules.map((mod) => {

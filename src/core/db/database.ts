@@ -103,16 +103,28 @@ export async function seedDemoClass(): Promise<string> {
   });
 
   const sampleNames = [
-    'امیرحسین رضایی',
-    'پارسا محمدی',
-    'زهرا کریمی',
-    'فاطمه حسینی',
-    'محمدطاها احمدی',
-    'سارا جعفری',
-    'علی مرادی',
-    'نازنین شریفی',
-    'مهدی صادقی',
-    'هستی قاسمی',
+    'محمد کیان بهرامی',
+    'حامد پری‌تقی‌نژاد',
+    'رضا رنجبر',
+    'علی سالاری',
+    'احسان سالمی‌نیا',
+    'سبحان شهدادی',
+    'امیرعلی کمالی',
+    'آرشا میرانی',
+    'امین احمدزاده',
+    'مسیحا سالاری',
+    'میکاییل میردورقی',
+    'ماکان نصیری',
+    'هانیه احمدی طیفکانی',
+    'آتنا چملی‌نژاد',
+    'سلما ذاکری',
+    'مهنا زارعی کوهستکی',
+    'سارا شایسته',
+    'اسرا فراهی‌زاده',
+    'حنانه مهدی‌خواه',
+    'مهدیس نظری',
+    'فاطمه یزدان‌پناه',
+    'حنانه ذاکری‌خواهان',
   ];
 
   const students: Student[] = sampleNames.map((fullName, idx) => ({
@@ -120,7 +132,7 @@ export async function seedDemoClass(): Promise<string> {
     classId,
     fullName,
     seatCode: String(idx + 1),
-    parentPhone: `091200000${10 + idx}`,
+    parentPhone: `091200000${String(10 + idx).padStart(2, '0')}`,
     notes: idx === 0 ? 'مشارکت عالی در حل تمرین پای تخته' : '',
     createdAt: now + idx,
     updatedAt: now + idx,
@@ -148,22 +160,25 @@ export async function seedDemoClass(): Promise<string> {
   });
 
   const sampleScores = [19.5, 17, 20, 18.5, 13.5, 19, 16, 20, 17.5, 18];
-  const gradeRecords: ModuleRecord[] = students.map((stu, i) => ({
-    id: generateId('grd'),
-    moduleId: 'gradebook',
-    classId,
-    studentId: stu.id,
-    dateJalali: today,
-    type: 'score',
-    payload: {
-      columnId: colId,
-      numericValue: sampleScores[i],
-      descriptiveValue: sampleScores[i] >= 18 ? 'خیلی خوب' : 'خوب',
-    },
-    createdAt: now + i,
-    updatedAt: now + i,
-    deletedAt: null,
-  }));
+  const gradeRecords: ModuleRecord[] = students.map((stu, i) => {
+    const score = sampleScores[i % sampleScores.length];
+    return {
+      id: generateId('grd'),
+      moduleId: 'gradebook',
+      classId,
+      studentId: stu.id,
+      dateJalali: today,
+      type: 'score',
+      payload: {
+        columnId: colId,
+        numericValue: score,
+        descriptiveValue: score >= 18 ? 'خیلی خوب' : 'خوب',
+      },
+      createdAt: now + i,
+      updatedAt: now + i,
+      deletedAt: null,
+    };
+  });
   await db.moduleRecords.bulkAdd(gradeRecords);
 
   // ۲. حضوروغیاب نمونه

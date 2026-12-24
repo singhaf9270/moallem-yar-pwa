@@ -2,6 +2,12 @@ export type WorkContext = 'in-class' | 'home' | 'virtual';
 
 export type GradingMode = 'numeric' | 'descriptive';
 
+export interface EncryptedField {
+  v: 1;
+  iv: string;
+  ciphertext: string;
+}
+
 export interface ClassRoom {
   id: string;
   name: string;
@@ -24,7 +30,9 @@ export interface Student {
   seatCode?: string;
   parentPhone?: string;
   fatherName?: string;
+  /** صرفاً برای سازگاری با داده‌های قدیمی پیش از مهاجرت به حالت رمزنگاری‌شده */
   nationalId?: string;
+  nationalIdEncrypted?: EncryptedField;
   birthDate?: string;
   notes?: string;
   tags?: string[];

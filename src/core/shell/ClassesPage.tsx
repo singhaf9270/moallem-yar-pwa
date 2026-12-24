@@ -8,6 +8,12 @@ import {
   Phone,
   FileText,
   Edit3,
+  User,
+  Lock,
+  Unlock,
+  Eye,
+  EyeOff,
+  ShieldCheck,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { db, generateId, incrementChangeCounter, seedDemoClass } from '../db/database';
@@ -16,12 +22,23 @@ import { MODULES } from '../../registry';
 import { Card, Modal, PrivacyValue } from '../../sdk/ui/Primitives';
 import { toPersianDigits } from '../../sdk/jalali';
 import { eventBus } from '../event-bus/eventBus';
+import {
+  decryptNationalId,
+  encryptNationalId,
+  isVaultConfigured,
+  isVaultUnlocked,
+  lockVault,
+  resetVaultAndClearNationalIds,
+  setupVaultPassword,
+  unlockVault,
+} from '../security/cryptoService';
 
 const CLASS_COLORS = ['#2563eb', '#0d9488', '#7c3aed', '#e11d48', '#d97706', '#059669'];
 
-const normalizeDigits = (value: string) => value
-  .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
-  .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+const normalizeDigits = (value: string) =>
+  value
+    .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+    .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
 
 export const ClassesPage: React.FC = () => {
   const {
@@ -54,19 +71,37 @@ export const ClassesPage: React.FC = () => {
   const [editPhone, setEditPhone] = useState('');
   const [editFatherName, setEditFatherName] = useState('');
   const [editNationalId, setEditNationalId] = useState('');
+  const [showNationalId, setShowNationalId] = useState(false);
   const [editBirthDate, setEditBirthDate] = useState('');
   const [editNotes, setEditNotes] = useState('');
 
+  // وضعیت گاوصندوق رمزنگاری کد ملی
+  const [vaultConfigured, setVaultConfigured] = useState(false);
+  const [vaultUnlocked, setVaultUnlocked] = useState(isVaultUnlocked());
+  const [vaultModalMode, setVaultModalMode] = useState<'setup' | 'unlock' | null>(null);
+  const [vaultPasswordInput, setVaultPasswordInput] = useState('');
+
   const resetClassForm = () => {
     setEditingClassId(null);
-    setClsName(''); setClsGrade(''); setClsSubject(''); setClsMode('numeric');
-    setClsSchedule(''); setClsVirtualUrl(''); setClsColor(CLASS_COLORS[0]);
+    setClsName('');
+    setClsGrade('');
+    setClsSubject('');
+    setClsMode('numeric');
+    setClsSchedule('');
+    setClsVirtualUrl('');
+    setClsColor(CLASS_COLORS[0]);
   };
 
   const openEditClass = (cls: (typeof classes)[number]) => {
-    setEditingClassId(cls.id); setClsName(cls.name); setClsGrade(cls.gradeLevel);
-    setClsSubject(cls.subject); setClsMode(cls.gradingMode); setClsSchedule(cls.scheduleText ?? '');
-    setClsVirtualUrl(cls.virtualRoomUrl ?? ''); setClsColor(cls.color); setClassModalOpen(true);
+    setEditingClassId(cls.id);
+    setClsName(cls.name);
+    setClsGrade(cls.gradeLevel);
+    setClsSubject(cls.subject);
+    setClsMode(cls.gradingMode);
+    setClsSchedule(cls.scheduleText ?? '');
+    setClsVirtualUrl(cls.virtualRoomUrl ?? '');
+    setClsColor(cls.color);
+    setClassModalOpen(true);
   };
 
   const handleCreateClass = async (e: React.FormEvent) => {
@@ -76,20 +111,40 @@ export const ClassesPage: React.FC = () => {
     if (editingClassId) {
       const existing = await db.classes.get(editingClassId);
       if (!existing) return;
-      await db.classes.put({ ...existing, name: clsName.trim(), gradeLevel: clsGrade.trim() || 'عمومی',
-        subject: clsSubject.trim() || 'درس', gradingMode: clsMode, color: clsColor,
-        scheduleText: clsSchedule.trim(), virtualRoomUrl: clsVirtualUrl.trim(), updatedAt: now });
+      await db.classes.put({
+        ...existing,
+        name: clsName.trim(),
+        gradeLevel: clsGrade.trim() || 'عمومی',
+        subject: clsSubject.trim() || 'درس',
+        gradingMode: clsMode,
+        color: clsColor,
+        scheduleText: clsSchedule.trim(),
+        virtualRoomUrl: clsVirtualUrl.trim(),
+        updatedAt: now,
+      });
       notify('اطلاعات کلاس به‌روزرسانی شد.', 'success');
     } else {
       const id = generateId('cls');
-      await db.classes.add({ id, name: clsName.trim(), gradeLevel: clsGrade.trim() || 'عمومی',
-        subject: clsSubject.trim() || 'درس', gradingMode: clsMode, color: clsColor,
-        scheduleText: clsSchedule.trim(), virtualRoomUrl: clsVirtualUrl.trim(), archived: false,
-        createdAt: now, updatedAt: now, deletedAt: null });
+      await db.classes.add({
+        id,
+        name: clsName.trim(),
+        gradeLevel: clsGrade.trim() || 'عمومی',
+        subject: clsSubject.trim() || 'درس',
+        gradingMode: clsMode,
+        color: clsColor,
+        scheduleText: clsSchedule.trim(),
+        virtualRoomUrl: clsVirtualUrl.trim(),
+        archived: false,
+        createdAt: now,
+        updatedAt: now,
+        deletedAt: null,
+      });
       setActiveClassId(id);
       notify('کلاس جدید با موفقیت ساخته شد.', 'success');
     }
-    await incrementChangeCounter(); resetClassForm(); setClassModalOpen(false);
+    await incrementChangeCounter();
+    resetClassForm();
+    setClassModalOpen(false);
   };
 
   const handleDeleteClass = async (id: string) => {
@@ -102,10 +157,14 @@ export const ClassesPage: React.FC = () => {
       const records = await db.moduleRecords.where('classId').equals(id).toArray();
       await db.classes.put({ ...existing, deletedAt: now, updatedAt: now });
       if (students.length) {
-        await db.students.bulkPut(students.map((student) => ({ ...student, deletedAt: now, updatedAt: now })));
+        await db.students.bulkPut(
+          students.map((student) => ({ ...student, deletedAt: now, updatedAt: now }))
+        );
       }
       if (records.length) {
-        await db.moduleRecords.bulkPut(records.map((record) => ({ ...record, deletedAt: now, updatedAt: now })));
+        await db.moduleRecords.bulkPut(
+          records.map((record) => ({ ...record, deletedAt: now, updatedAt: now }))
+        );
       }
     });
     await incrementChangeCounter();
@@ -141,45 +200,147 @@ export const ClassesPage: React.FC = () => {
     notify(`${toPersianDigits(items.length)} دانش‌آموز به کلاس اضافه شدند.`, 'success');
   };
 
-  const openStudentProfile = (stu: Student) => {
+  const loadStudentNationalId = async (stu: Student) => {
+    if (stu.nationalIdEncrypted) {
+      if (isVaultUnlocked()) {
+        try {
+          const plain = await decryptNationalId(stu.nationalIdEncrypted);
+          setEditNationalId(plain);
+        } catch {
+          setEditNationalId('');
+        }
+      } else {
+        setEditNationalId('');
+      }
+    } else {
+      setEditNationalId(stu.nationalId ?? '');
+    }
+  };
+
+  const openStudentProfile = async (stu: Student) => {
     setSelectedStudent(stu);
     setEditStudentName(stu.fullName);
     setEditSeatCode(stu.seatCode ?? '');
     setEditPhone(stu.parentPhone ?? '');
     setEditFatherName(stu.fatherName ?? '');
-    setEditNationalId(stu.nationalId ?? '');
     setEditBirthDate(stu.birthDate ?? '');
     setEditNotes(stu.notes ?? '');
+    setShowNationalId(false);
     setProfileTab('info');
+
+    const configured = await isVaultConfigured();
+    setVaultConfigured(configured);
+    setVaultUnlocked(isVaultUnlocked());
+    await loadStudentNationalId(stu);
+  };
+
+  const handleVaultSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const pwd = vaultPasswordInput.trim();
+    if (!pwd) return;
+
+    try {
+      if (vaultModalMode === 'setup') {
+        const { migratedCount } = await setupVaultPassword(pwd);
+        setVaultConfigured(true);
+        setVaultUnlocked(true);
+        setVaultModalMode(null);
+        setVaultPasswordInput('');
+        notify(
+          migratedCount > 0
+            ? `رمزنگاری فعال شد و ${toPersianDigits(migratedCount)} کد ملی قبلی ایمن‌سازی شد.`
+            : 'رمزنگاری کد ملی با موفقیت فعال شد.',
+          'success'
+        );
+      } else if (vaultModalMode === 'unlock') {
+        const ok = await unlockVault(pwd);
+        if (!ok) {
+          notify('گذرواژه اشتباه است.', 'error');
+          return;
+        }
+        setVaultUnlocked(true);
+        setVaultModalMode(null);
+        setVaultPasswordInput('');
+        if (selectedStudent) {
+          const fresh = (await db.students.get(selectedStudent.id)) ?? selectedStudent;
+          setSelectedStudent(fresh);
+          await loadStudentNationalId(fresh);
+        }
+        notify('قفل کد ملی برای این نشست باز شد.', 'success');
+      }
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'خطا در عملیات امنیتی', 'error');
+    }
+  };
+
+  const handleResetVault = async () => {
+    if (
+      !confirm(
+        'در صورت بازنشانی گذرواژه، تمام کدهای ملی رمزنگاری‌شده پاک می‌شوند (سایر اطلاعات دانش‌آموزان حفظ می‌شود). ادامه می‌دهید؟'
+      )
+    ) {
+      return;
+    }
+    await resetVaultAndClearNationalIds();
+    setVaultConfigured(false);
+    setVaultUnlocked(false);
+    setVaultModalMode(null);
+    setEditNationalId('');
+    if (selectedStudent) {
+      const fresh = await db.students.get(selectedStudent.id);
+      if (fresh) setSelectedStudent(fresh);
+    }
+    notify('گذرواژه بازنشانی و کدهای ملی قبلی پاک شدند.', 'warn');
   };
 
   const handleSaveStudentInfo = async () => {
     if (!selectedStudent) return;
     const normalizedNationalId = normalizeDigits(editNationalId).trim();
     const normalizedBirthDate = normalizeDigits(editBirthDate).replace(/-/g, '/').trim();
+
     if (normalizedNationalId && !/^\d{10}$/.test(normalizedNationalId)) {
       notify('کد ملی باید دقیقاً ۱۰ رقم باشد.', 'warn');
       return;
     }
-    if (normalizedBirthDate && !/^\d{4}\/(0[1-9]|1[0-2])\/(0[1-9]|[12]\d|3[01])$/.test(normalizedBirthDate)) {
+    if (
+      normalizedBirthDate &&
+      !/^\d{4}\/(0[1-9]|1[0-2])\/(0[1-9]|[12]\d|3[01])$/.test(normalizedBirthDate)
+    ) {
       notify('تاریخ تولد را به شکل سال/ماه/روز شمسی وارد کنید؛ مانند ۱۳۹۰/۰۵/۲۱.', 'warn');
       return;
     }
+
     const updated: Student = {
       ...selectedStudent,
       fullName: editStudentName.trim() || selectedStudent.fullName,
       seatCode: editSeatCode.trim(),
       parentPhone: editPhone.trim(),
       fatherName: editFatherName.trim(),
-      nationalId: normalizedNationalId,
       birthDate: normalizedBirthDate,
       notes: editNotes.trim(),
       updatedAt: Date.now(),
     };
+
+    // مدیریت ذخیره امن کد ملی
+    if (normalizedNationalId) {
+      if (!isVaultUnlocked()) {
+        const configured = await isVaultConfigured();
+        setVaultConfigured(configured);
+        setVaultModalMode(configured ? 'unlock' : 'setup');
+        notify('برای ذخیره رمزنگاری‌شده کد ملی، ابتدا گذرواژه امنیتی را وارد کنید.', 'info');
+        return;
+      }
+      updated.nationalIdEncrypted = await encryptNationalId(normalizedNationalId);
+      delete updated.nationalId;
+    } else if (isVaultUnlocked() || !selectedStudent.nationalIdEncrypted) {
+      delete updated.nationalId;
+      delete updated.nationalIdEncrypted;
+    }
+
     await db.students.put(updated);
     await incrementChangeCounter();
     setSelectedStudent(updated);
-    notify('اطلاعات دانش‌آموز ذخیره شد.', 'success');
+    notify('اطلاعات دانش‌آموز با موفقیت ذخیره شد.', 'success');
   };
 
   const handleDeleteStudent = async (stu: Student) => {
@@ -194,6 +355,8 @@ export const ClassesPage: React.FC = () => {
   const profileModuleTabs = MODULES.filter(
     (m) => enabledModuleIds.includes(m.id) && m.studentProfileTab
   );
+
+  const hasLockedNationalId = Boolean(selectedStudent?.nationalIdEncrypted && !vaultUnlocked);
 
   return (
     <div className="space-y-4">
@@ -225,7 +388,10 @@ export const ClassesPage: React.FC = () => {
           )}
           <button
             type="button"
-            onClick={() => { resetClassForm(); setClassModalOpen(true); }}
+            onClick={() => {
+              resetClassForm();
+              setClassModalOpen(true);
+            }}
             className="flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-blue-700"
           >
             <Plus className="h-4 w-4" />
@@ -262,14 +428,28 @@ export const ClassesPage: React.FC = () => {
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
-                  <button type="button" onClick={(e) => { e.stopPropagation(); openEditClass(cls); }}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openEditClass(cls);
+                    }}
                     className="rounded-lg p-1.5 text-slate-500 hover:bg-blue-50 hover:text-blue-600 dark:hover:bg-blue-950/50"
-                    title="ویرایش مشخصات کلاس" aria-label={`ویرایش کلاس ${cls.name}`}>
+                    title="ویرایش مشخصات کلاس"
+                    aria-label={`ویرایش کلاس ${cls.name}`}
+                  >
                     <Edit3 className="h-4 w-4" />
                   </button>
-                  <button type="button" onClick={(e) => { e.stopPropagation(); handleDeleteClass(cls.id); }}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleDeleteClass(cls.id);
+                    }}
                     className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                    title="حذف کلاس" aria-label={`حذف کلاس ${cls.name}`}>
+                    title="حذف کلاس"
+                    aria-label={`حذف کلاس ${cls.name}`}
+                  >
                     <Trash2 className="h-4 w-4" />
                   </button>
                 </div>
@@ -314,7 +494,7 @@ export const ClassesPage: React.FC = () => {
                   onClick={() => openStudentProfile(stu)}
                   className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5 text-right transition hover:border-blue-300 hover:bg-white dark:border-slate-800 dark:bg-slate-800/50 dark:hover:border-blue-800"
                 >
-                  <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="flex min-w-0 items-center gap-2.5">
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white text-xs font-bold text-slate-600 shadow-sm dark:bg-slate-900 dark:text-slate-300">
                       {toPersianDigits(stu.seatCode || idx + 1)}
                     </span>
@@ -335,7 +515,7 @@ export const ClassesPage: React.FC = () => {
         </Card>
       )}
 
-      {/* مودال ساخت کلاس */}
+      {/* مودال ساخت / ویرایش کلاس */}
       <Modal
         open={classModalOpen}
         onClose={() => setClassModalOpen(false)}
@@ -381,9 +561,13 @@ export const ClassesPage: React.FC = () => {
 
           <div>
             <label className="mb-1 block text-xs font-bold">درس / موضوع اصلی</label>
-            <input type="text" value={clsSubject} onChange={(e) => setClsSubject(e.target.value)}
+            <input
+              type="text"
+              value={clsSubject}
+              onChange={(e) => setClsSubject(e.target.value)}
               placeholder="مثلاً: ریاضی، علوم یا عمومی"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800" />
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
+            />
           </div>
           <div>
             <label className="mb-1 block text-xs font-bold">برنامه هفتگی (اختیاری)</label>
@@ -479,12 +663,12 @@ export const ClassesPage: React.FC = () => {
         </form>
       </Modal>
 
-      {/* مودال پرونده تجمیعی دانش‌آموز (با تب‌های پویای ماژول‌ها) */}
+      {/* مودال پرونده تجمیعی دانش‌آموز (بازطراحی‌شده با تفکیک هویتی، والدین و آموزشی) */}
       <Modal
         open={Boolean(selectedStudent)}
         onClose={() => setSelectedStudent(null)}
         title={selectedStudent?.fullName ?? 'پرونده دانش‌آموز'}
-        maxWidth="max-w-lg"
+        maxWidth="max-w-xl"
       >
         {selectedStudent && (
           <div className="space-y-4">
@@ -498,7 +682,7 @@ export const ClassesPage: React.FC = () => {
                     : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
                 }`}
               >
-                مشخصات و یادداشت
+                مشخصات و پرونده
               </button>
               {profileModuleTabs.map((mod) => (
                 <button
@@ -517,65 +701,194 @@ export const ClassesPage: React.FC = () => {
             </div>
 
             {profileTab === 'info' ? (
-              <div className="space-y-3">
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  <div>
-                    <label className="mb-1 block text-[11px] font-bold">نام و نام خانوادگی دانش‌آموز</label>
-                    <input type="text" value={editStudentName} onChange={(e) => setEditStudentName(e.target.value)}
-                      className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800" />
+              <div className="space-y-4">
+                {/* بخش ۱: اطلاعات هویتی */}
+                <section className="space-y-3 rounded-2xl border border-slate-200/80 bg-slate-50/60 p-3.5 dark:border-slate-800 dark:bg-slate-900/50">
+                  <div className="flex items-center justify-between">
+                    <h3 className="flex items-center gap-1.5 text-xs font-extrabold text-slate-800 dark:text-slate-100">
+                      <User className="h-4 w-4 text-blue-600" />
+                      اطلاعات هویتی
+                    </h3>
+                    {vaultUnlocked && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          lockVault();
+                          setVaultUnlocked(false);
+                          setEditNationalId('');
+                          notify('قفل کد ملی بسته شد.', 'info');
+                        }}
+                        className="flex items-center gap-1 rounded-lg bg-slate-200/70 px-2 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"
+                      >
+                        <Lock className="h-3 w-3" />
+                        قفل کردن
+                      </button>
+                    )}
                   </div>
-                  <div>
-                    <label className="mb-1 block text-[11px] font-bold">نام پدر</label>
-                    <input type="text" value={editFatherName} onChange={(e) => setEditFatherName(e.target.value)}
-                      autoComplete="off" placeholder="نام و نام خانوادگی پدر"
-                      className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800" />
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 block text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                        نام و نام خانوادگی
+                      </label>
+                      <input
+                        type="text"
+                        value={editStudentName}
+                        onChange={(e) => setEditStudentName(e.target.value)}
+                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                        شماره صندلی / کد دانش‌آموز
+                      </label>
+                      <input
+                        type="text"
+                        value={editSeatCode}
+                        onChange={(e) => setEditSeatCode(e.target.value)}
+                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                        تاریخ تولد (شمسی)
+                      </label>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        dir="ltr"
+                        value={editBirthDate}
+                        onChange={(e) =>
+                          setEditBirthDate(e.target.value.replace(/[^0-9۰-۹٠-٩/\-]/g, '').slice(0, 10))
+                        }
+                        placeholder="۱۳۹۰/۰۵/۲۱"
+                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1 flex items-center justify-between text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                        <span className="flex items-center gap-1">
+                          <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+                          کد ملی (رمزنگاری‌شده)
+                        </span>
+                      </label>
+                      {hasLockedNationalId ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setVaultPasswordInput('');
+                            setVaultModalMode('unlock');
+                          }}
+                          className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-900 dark:bg-indigo-950/50 dark:text-indigo-300"
+                        >
+                          <Unlock className="h-3.5 w-3.5" />
+                          بازگشایی قفل برای مشاهده/ویرایش
+                        </button>
+                      ) : (
+                        <div className="relative">
+                          <input
+                            type={showNationalId ? 'text' : 'password'}
+                            inputMode="numeric"
+                            dir="ltr"
+                            maxLength={10}
+                            value={editNationalId}
+                            onChange={(e) =>
+                              setEditNationalId(
+                                e.target.value.replace(/[^0-9۰-۹٠-٩]/g, '').slice(0, 10)
+                              )
+                            }
+                            autoComplete="off"
+                            placeholder="••••••••••"
+                            className="w-full rounded-xl border border-slate-200 bg-white py-2 pr-3 pl-9 text-sm tracking-widest outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowNationalId((v) => !v)}
+                            className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                            aria-label="نمایش یا مخفی‌سازی کد ملی"
+                          >
+                            {showNationalId ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   </div>
-                  <div>
-                    <label className="mb-1 block text-[11px] font-bold">شماره صندلی / کد دانش‌آموز</label>
-                    <input type="text" value={editSeatCode} onChange={(e) => setEditSeatCode(e.target.value)}
-                      className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800" />
+
+                  <p className="rounded-xl bg-emerald-50/80 px-3 py-2 text-[10px] leading-5 text-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-200">
+                    کد ملی با الگوریتم AES-GCM رمزنگاری و ذخیره می‌شود. کلید امنیتی فقط در حافظه موقت همین نشست نگهداری می‌شود.
+                  </p>
+                </section>
+
+                {/* بخش ۲: اطلاعات والدین و تماس */}
+                <section className="space-y-3 rounded-2xl border border-slate-200/80 bg-slate-50/60 p-3.5 dark:border-slate-800 dark:bg-slate-900/50">
+                  <h3 className="flex items-center gap-1.5 text-xs font-extrabold text-slate-800 dark:text-slate-100">
+                    <Phone className="h-4 w-4 text-emerald-600" />
+                    اطلاعات والدین و تماس
+                  </h3>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 block text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                        نام پدر
+                      </label>
+                      <input
+                        type="text"
+                        value={editFatherName}
+                        onChange={(e) => setEditFatherName(e.target.value)}
+                        autoComplete="off"
+                        placeholder="نام و نام خانوادگی پدر"
+                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                        شماره تماس ولی
+                      </label>
+                      <input
+                        type="tel"
+                        dir="ltr"
+                        value={editPhone}
+                        onChange={(e) => setEditPhone(e.target.value)}
+                        placeholder="0912..."
+                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
+                      />
+                    </div>
                   </div>
-                  <div>
-                    <label className="mb-1 block text-[11px] font-bold">تاریخ تولد (شمسی)</label>
-                    <input type="text" inputMode="numeric" dir="ltr" value={editBirthDate}
-                      onChange={(e) => setEditBirthDate(e.target.value.replace(/[^0-9۰-۹٠-٩/\-]/g, '').slice(0, 10))}
-                      placeholder="۱۳۹۰/۰۵/۲۱"
-                      className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800" />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-[11px] font-bold">کد ملی</label>
-                    <input type="password" inputMode="numeric" dir="ltr" maxLength={10} value={editNationalId}
-                      onChange={(e) => setEditNationalId(e.target.value.replace(/[^0-9۰-۹٠-٩]/g, '').slice(0, 10))}
-                      autoComplete="off" placeholder="••••••••••"
-                      className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm tracking-widest outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800" />
-                  </div>
-                  <div>
-                    <label className="mb-1 flex items-center gap-1.5 text-[11px] font-bold">
-                      <Phone className="h-3.5 w-3.5 text-slate-400" /> شماره تماس ولی
-                    </label>
-                    <input type="tel" dir="ltr" value={editPhone} onChange={(e) => setEditPhone(e.target.value)}
-                      placeholder="0912..."
-                      className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800" />
-                  </div>
-                </div>
-                <p className="rounded-lg bg-amber-50 px-3 py-2 text-[10px] leading-5 text-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
-                  کد ملی مخفی نمایش داده می‌شود. فایل پشتیبان فعلی رمزنگاری نشده است؛ آن را در فضای امن نگهداری کنید.
-                </p>
-                <div>
-                  <label className="mb-1 flex items-center gap-1.5 text-[11px] font-bold">
-                    <FileText className="h-3.5 w-3.5 text-slate-400" /> یادداشت آموزشی و رفتاری
-                  </label>
-                  <textarea rows={2} value={editNotes} onChange={(e) => setEditNotes(e.target.value)}
-                    placeholder="نقاط قوت، نیاز به تمرین بیشتر، نکات مشاوره‌ای..."
-                    className="w-full rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800" />
-                </div>
+                </section>
+
+                {/* بخش ۳: اطلاعات آموزشی و رفتاری */}
+                <section className="space-y-2.5 rounded-2xl border border-slate-200/80 bg-slate-50/60 p-3.5 dark:border-slate-800 dark:bg-slate-900/50">
+                  <h3 className="flex items-center gap-1.5 text-xs font-extrabold text-slate-800 dark:text-slate-100">
+                    <FileText className="h-4 w-4 text-amber-600" />
+                    یادداشت آموزشی و رفتاری
+                  </h3>
+                  <textarea
+                    rows={3}
+                    value={editNotes}
+                    onChange={(e) => setEditNotes(e.target.value)}
+                    placeholder="نقاط قوت، نیاز به تمرین بیشتر، نکات مشاوره‌ای و آموزشی..."
+                    className="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
+                  />
+                </section>
+
+                {/* دکمه‌های اقدام */}
                 <div className="flex items-center justify-between border-t border-slate-100 pt-3 dark:border-slate-800">
-                  <button type="button" onClick={() => handleDeleteStudent(selectedStudent)}
-                    className="flex items-center gap-1 rounded-lg px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40">
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteStudent(selectedStudent)}
+                    className="flex items-center gap-1 rounded-xl px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                  >
                     <Trash2 className="h-4 w-4" /> حذف از کلاس
                   </button>
-                  <button type="button" onClick={handleSaveStudentInfo}
-                    className="rounded-lg bg-blue-600 px-5 py-2 text-xs font-bold text-white hover:bg-blue-700">
+                  <button
+                    type="button"
+                    onClick={handleSaveStudentInfo}
+                    className="rounded-xl bg-blue-600 px-5 py-2 text-xs font-bold text-white hover:bg-blue-700"
+                  >
                     ذخیره تغییرات
                   </button>
                 </div>
@@ -592,6 +905,64 @@ export const ClassesPage: React.FC = () => {
             )}
           </div>
         )}
+      </Modal>
+
+      {/* مودال تنظیم یا بازگشایی گذرواژه کد ملی */}
+      <Modal
+        open={Boolean(vaultModalMode)}
+        onClose={() => setVaultModalMode(null)}
+        title={
+          vaultModalMode === 'setup'
+            ? 'تنظیم گذرواژه رمزنگاری کد ملی'
+            : 'بازگشایی قفل کد ملی'
+        }
+      >
+        <form onSubmit={handleVaultSubmit} className="space-y-3 text-xs">
+          <p className="leading-5 text-slate-600 dark:text-slate-300">
+            {vaultModalMode === 'setup'
+              ? 'یک گذرواژه برای رمزنگاری کدهای ملی انتخاب کنید. از آنجا که برنامه کاملاً آفلاین است، در صورت فراموشی این گذرواژه امکان بازیابی کدهای ملی وجود ندارد.'
+              : 'برای مشاهده یا ویرایش کد ملی، گذرواژه امنیتی خود را وارد کنید.'}
+          </p>
+          <input
+            type="password"
+            required
+            minLength={4}
+            autoFocus
+            dir="ltr"
+            value={vaultPasswordInput}
+            onChange={(e) => setVaultPasswordInput(e.target.value)}
+            placeholder="گذرواژه امنیتی..."
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800"
+          />
+          <div className="flex items-center justify-between pt-1">
+            {vaultModalMode === 'unlock' && vaultConfigured ? (
+              <button
+                type="button"
+                onClick={handleResetVault}
+                className="text-[11px] font-bold text-rose-600 hover:underline"
+              >
+                فراموشی گذرواژه؟
+              </button>
+            ) : (
+              <span />
+            )}
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setVaultModalMode(null)}
+                className="rounded-xl px-4 py-2 font-semibold text-slate-600"
+              >
+                انصراف
+              </button>
+              <button
+                type="submit"
+                className="rounded-xl bg-indigo-600 px-5 py-2 font-bold text-white hover:bg-indigo-700"
+              >
+                {vaultModalMode === 'setup' ? 'فعال‌سازی و ذخیره' : 'بازگشایی'}
+              </button>
+            </div>
+          </div>
+        </form>
       </Modal>
     </div>
   );

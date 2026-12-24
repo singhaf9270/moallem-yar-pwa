@@ -30,6 +30,9 @@ interface AppContextValue {
   theme: 'light' | 'dark';
   toggleTheme: () => void;
 
+  birthdayReminderEnabled: boolean;
+  toggleBirthdayReminder: () => void;
+
   enabledModuleIds: string[];
   toggleModuleEnabled: (id: string) => void;
 
@@ -69,6 +72,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const saved = localStorage.getItem('my_theme');
     if (saved === 'dark' || saved === 'light') return saved;
     return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  });
+  const [birthdayReminderEnabled, setBirthdayReminderEnabled] = useState<boolean>(() => {
+    const saved = localStorage.getItem('my_birthday_reminder_enabled');
+    return saved === null ? true : saved === 'true';
   });
   const [enabledModuleIds, setEnabledModuleIds] = useState<string[]>(() => {
     try {
@@ -174,6 +181,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
   }, []);
 
+  const toggleBirthdayReminder = useCallback(() => {
+    setBirthdayReminderEnabled((prev) => {
+      const next = !prev;
+      localStorage.setItem('my_birthday_reminder_enabled', String(next));
+      return next;
+    });
+  }, []);
+
   const toggleModuleEnabled = useCallback((id: string) => {
     setEnabledModuleIds((prev) => {
       const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
@@ -211,6 +226,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         togglePrivacyShield,
         theme,
         toggleTheme,
+        birthdayReminderEnabled,
+        toggleBirthdayReminder,
         enabledModuleIds,
         toggleModuleEnabled,
         pinnedModuleIds,

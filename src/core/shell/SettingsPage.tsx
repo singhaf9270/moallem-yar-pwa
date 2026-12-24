@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  Cake,
   Database,
   Download,
   HardDrive,
+  Lock,
   Moon,
   RefreshCw,
   Settings,
@@ -15,7 +17,9 @@ import { useApp } from '../context/AppContext';
 import { MODULES } from '../../registry';
 import { db, requestPersistentStorage } from '../db/database';
 import {
+  decryptAndValidateBackupJson,
   exportBackupFile,
+  isEncryptedBackupJson,
   restoreBackup,
   validateBackupJson,
   type BackupEnvelope,
@@ -28,6 +32,8 @@ export const SettingsPage: React.FC = () => {
   const {
     theme,
     toggleTheme,
+    birthdayReminderEnabled,
+    toggleBirthdayReminder,
     enabledModuleIds,
     toggleModuleEnabled,
     lastBackupAt,
@@ -37,6 +43,12 @@ export const SettingsPage: React.FC = () => {
 
   const [storageInfo, setStorageInfo] = useState({ persisted: false, usageMB: 0, quotaMB: 0 });
   const [pendingBackup, setPendingBackup] = useState<BackupEnvelope | null>(null);
+  const [encryptedBackupRaw, setEncryptedBackupRaw] = useState<string | null>(null);
+  const [decryptPassword, setDecryptPassword] = useState('');
+  const [encryptModalOpen, setEncryptModalOpen] = useState(false);
+  const [encryptPassword, setEncryptPassword] = useState('');
+  const [encryptShareMode, setEncryptShareMode] = useState(false);
+
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -51,17 +63,56 @@ export const SettingsPage: React.FC = () => {
     );
   };
 
+  const handleEncryptedBackupSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (encryptPassword.trim().length < 4) {
+      notify('گذرواژه باید حداقل ۴ کاراکتر باشد.', 'warn');
+      return;
+    }
+    try {
+      const res = await exportBackupFile(encryptShareMode, encryptPassword.trim());
+      setEncryptModalOpen(false);
+      setEncryptPassword('');
+      notify(
+        res === 'shared'
+          ? 'پشتیبان رمزنگاری‌شده ارسال شد.'
+          : 'فایل پشتیبان رمزنگاری‌شده (.json) دانلود شد.',
+        'success'
+      );
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'خطا در ساخت پشتیبان رمزنگاری‌شده', 'error');
+    }
+  };
+
   const handleFilePick = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
       const text = await file.text();
-      const env = validateBackupJson(text);
-      setPendingBackup(env);
+      if (isEncryptedBackupJson(text)) {
+        setEncryptedBackupRaw(text);
+        setDecryptPassword('');
+      } else {
+        const env = validateBackupJson(text);
+        setPendingBackup(env);
+      }
     } catch (err) {
       notify(err instanceof Error ? err.message : 'خطا در خواندن فایل پشتیبان', 'error');
     } finally {
       e.target.value = '';
+    }
+  };
+
+  const handleDecryptBackupSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!encryptedBackupRaw || !decryptPassword.trim()) return;
+    try {
+      const env = await decryptAndValidateBackupJson(encryptedBackupRaw, decryptPassword.trim());
+      setEncryptedBackupRaw(null);
+      setDecryptPassword('');
+      setPendingBackup(env);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'رمزگشایی ناموفق بود.', 'error');
     }
   };
 
@@ -154,18 +205,29 @@ export const SettingsPage: React.FC = () => {
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
+            onClick={() => {
+              setEncryptShareMode(false);
+              setEncryptModalOpen(true);
+            }}
+            className="flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-indigo-700"
+          >
+            <Lock className="h-4 w-4" />
+            پشتیبان رمزنگاری‌شده (AES-GCM)
+          </button>
+          <button
+            type="button"
             onClick={() => handleBackup(true)}
             className="flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-blue-700"
           >
             <Download className="h-4 w-4" />
-            پشتیبان‌گیری و ارسال (بله/تلگرام/فایل)
+            پشتیبان‌گیری و ارسال
           </button>
           <button
             type="button"
             onClick={() => handleBackup(false)}
             className="flex items-center gap-1.5 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold hover:bg-slate-50 dark:border-slate-700"
           >
-            دانلود مستقیم فایل JSON
+            دانلود مستقیم JSON
           </button>
           <button
             type="button"
@@ -183,6 +245,35 @@ export const SettingsPage: React.FC = () => {
             onChange={handleFilePick}
           />
         </div>
+      </Card>
+
+      {/* تنظیمات یادآوری تولد دانش‌آموزان */}
+      <Card className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-pink-50 text-pink-600 dark:bg-pink-950/50 dark:text-pink-300">
+            <Cake className="h-5 w-5" />
+          </div>
+          <div>
+            <div className="text-sm font-bold">یادآوری تولد دانش‌آموزان</div>
+            <div className="text-xs text-slate-500">
+              نمایش اعلان تولدهای امروز و ۷ روز آینده در داشبورد (کاملاً آفلاین)
+            </div>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={toggleBirthdayReminder}
+          aria-label="تغییر وضعیت یادآوری تولد"
+          className={`relative h-6 w-11 shrink-0 rounded-full transition ${
+            birthdayReminderEnabled ? 'bg-pink-600' : 'bg-slate-300 dark:bg-slate-700'
+          }`}
+        >
+          <span
+            className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${
+              birthdayReminderEnabled ? 'right-0.5' : 'right-5'
+            }`}
+          />
+        </button>
       </Card>
 
       {/* مدیریت ماژول‌ها */}
@@ -266,6 +357,85 @@ export const SettingsPage: React.FC = () => {
       <Card>
         <CreatorSupportSection />
       </Card>
+
+      {/* مودال رمزنگاری فایل پشتیبان */}
+      <Modal
+        open={encryptModalOpen}
+        onClose={() => setEncryptModalOpen(false)}
+        title="ساخت پشتیبان رمزنگاری‌شده"
+      >
+        <form onSubmit={handleEncryptedBackupSubmit} className="space-y-3 text-xs">
+          <p className="leading-5 text-slate-600 dark:text-slate-300">
+            کل فایل پشتیبان با الگوریتم استاندارد <strong>AES-GCM</strong> رمزنگاری می‌شود. بدون این گذرواژه امکان بازیابی فایل وجود نخواهد داشت.
+          </p>
+          <div>
+            <label className="mb-1 block font-bold">گذرواژه فایل پشتیبان (حداقل ۴ کاراکتر)</label>
+            <input
+              type="password"
+              required
+              minLength={4}
+              autoFocus
+              dir="ltr"
+              value={encryptPassword}
+              onChange={(e) => setEncryptPassword(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800"
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => setEncryptModalOpen(false)}
+              className="rounded-xl px-4 py-2 font-semibold text-slate-600"
+            >
+              انصراف
+            </button>
+            <button
+              type="submit"
+              className="rounded-xl bg-indigo-600 px-5 py-2 font-bold text-white hover:bg-indigo-700"
+            >
+              رمزنگاری و دانلود
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* مودال رمزگشایی فایل پشتیبان */}
+      <Modal
+        open={Boolean(encryptedBackupRaw)}
+        onClose={() => setEncryptedBackupRaw(null)}
+        title="رمزگشایی فایل پشتیبان"
+      >
+        <form onSubmit={handleDecryptBackupSubmit} className="space-y-3 text-xs">
+          <p className="leading-5 text-slate-600 dark:text-slate-300">
+            این فایل پشتیبان رمزنگاری شده است. برای ادامه، گذرواژه آن را وارد کنید:
+          </p>
+          <input
+            type="password"
+            required
+            autoFocus
+            dir="ltr"
+            value={decryptPassword}
+            onChange={(e) => setDecryptPassword(e.target.value)}
+            placeholder="گذرواژه پشتیبان..."
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800"
+          />
+          <div className="flex justify-end gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => setEncryptedBackupRaw(null)}
+              className="rounded-xl px-4 py-2 font-semibold text-slate-600"
+            >
+              انصراف
+            </button>
+            <button
+              type="submit"
+              className="rounded-xl bg-indigo-600 px-5 py-2 font-bold text-white hover:bg-indigo-700"
+            >
+              بازگشایی فایل
+            </button>
+          </div>
+        </form>
+      </Modal>
 
       {/* مودال تایید نوع بازیابی */}
       <Modal
