@@ -97,11 +97,9 @@ export async function exportBackupFile(
 ): Promise<'shared' | 'downloaded'> {
   const envelope = await createBackupEnvelope();
   const backupAt = Date.now();
-  await db.appSettings.bulkPut([
-    { key: 'lastBackupAt', value: backupAt, updatedAt: backupAt },
-    { key: 'changesSinceBackup', value: 0, updatedAt: backupAt },
-  ]);
 
+  // وضعیت پشتیبان داخل فایل ثبت می‌شود، اما در پایگاه داده فقط پس از
+  // تحویل موفق فایل به مرورگر/برگه اشتراک‌گذاری به‌روزرسانی خواهد شد.
   envelope.data.appSettings = [
     ...envelope.data.appSettings.filter(
       (item) => item.key !== 'lastBackupAt' && item.key !== 'changesSinceBackup'
@@ -113,6 +111,7 @@ export async function exportBackupFile(
   const plainJson = JSON.stringify(envelope, null, 2);
   const safeDate = envelope.exportedJalali.split('/').join('-');
 
+  let delivery: 'shared' | 'downloaded';
   if (encryptionPassword && encryptionPassword.trim().length > 0) {
     const encryptedEnv = await encryptBackupText(
       plainJson,
@@ -121,16 +120,25 @@ export async function exportBackupFile(
       envelope.exportedJalali
     );
     const filename = `moallem-yar-backup-encrypted-${safeDate}.json`;
-    return deliverBackupBlob(
+    delivery = await deliverBackupBlob(
       JSON.stringify(encryptedEnv, null, 2),
       filename,
       envelope.exportedJalali,
       preferShare
     );
+  } else {
+    const filename = `moallem-yar-backup-${safeDate}.json`;
+    delivery = await deliverBackupBlob(plainJson, filename, envelope.exportedJalali, preferShare);
   }
 
-  const filename = `moallem-yar-backup-${safeDate}.json`;
-  return deliverBackupBlob(plainJson, filename, envelope.exportedJalali, preferShare);
+  // اگر ساخت/تحویل فایل خطا بدهد، این بخش اجرا نمی‌شود و شمارنده تغییرات
+  // برای هشدار پشتیبان‌گیری دست‌نخورده باقی می‌ماند.
+  await db.appSettings.bulkPut([
+    { key: 'lastBackupAt', value: backupAt, updatedAt: backupAt },
+    { key: 'changesSinceBackup', value: 0, updatedAt: backupAt },
+  ]);
+
+  return delivery;
 }
 
 export function isEncryptedBackupJson(rawText: string): boolean {
