@@ -20,7 +20,7 @@ import { db, generateId, incrementChangeCounter, seedDemoClass } from '../db/dat
 import type { GradingMode, Student } from '../types/core';
 import { MODULES } from '../../registry';
 import { Card, Modal, PrivacyValue } from '../../sdk/ui/Primitives';
-import { toPersianDigits } from '../../sdk/jalali';
+import { JALALI_MONTHS, jalaliToGregorian, todayJalali, toPersianDigits } from '../../sdk/jalali';
 import { eventBus } from '../event-bus/eventBus';
 import {
   decryptNationalId,
@@ -40,12 +40,27 @@ const normalizeDigits = (value: string) =>
     .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
     .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
 
-const formatJalaliBirthDateInput = (value: string) => {
-  const digits = normalizeDigits(value).replace(/\\D/g, '').slice(0, 8);
-  if (digits.length <= 4) return digits;
-  if (digits.length <= 6) return `${digits.slice(0, 4)}/${digits.slice(4)}`;
-  return `${digits.slice(0, 4)}/${digits.slice(4, 6)}/${digits.slice(6)}`;
+const getJalaliMonthDayCount = (year: number, month: number): number => {
+  if (month <= 6) return 31;
+  if (month <= 11) return 30;
+  const [startYear, startMonth, startDay] = jalaliToGregorian(year, 1, 1);
+  const [nextYear, nextMonth, nextDay] = jalaliToGregorian(year + 1, 1, 1);
+  const yearLength =
+    (Date.UTC(nextYear, nextMonth - 1, nextDay) - Date.UTC(startYear, startMonth - 1, startDay)) /
+    86400000;
+  return yearLength === 366 ? 30 : 29;
 };
+
+const parseBirthDate = (value?: string) => {
+  const parts = normalizeDigits(value ?? '').split(/[/-]/);
+  return {
+    year: /^\\d{4}$/.test(parts[0] ?? '') ? parts[0] : '',
+    month: /^\\d{1,2}$/.test(parts[1] ?? '') ? String(Number(parts[1])) : '',
+    day: /^\\d{1,2}$/.test(parts[2] ?? '') ? String(Number(parts[2])) : '',
+  };
+};
+
+const padBirthDatePart = (value: string) => value.padStart(2, '0');
 
 export const ClassesPage: React.FC = () => {
   const {
@@ -79,7 +94,9 @@ export const ClassesPage: React.FC = () => {
   const [editFatherName, setEditFatherName] = useState('');
   const [editNationalId, setEditNationalId] = useState('');
   const [showNationalId, setShowNationalId] = useState(false);
-  const [editBirthDate, setEditBirthDate] = useState('');
+  const [birthYear, setBirthYear] = useState('');
+  const [birthMonth, setBirthMonth] = useState('');
+  const [birthDay, setBirthDay] = useState('');
   const [editNotes, setEditNotes] = useState('');
 
   // وضعیت گاوصندوق رمزنگاری کد ملی
@@ -230,7 +247,10 @@ export const ClassesPage: React.FC = () => {
     setEditSeatCode(stu.seatCode ?? '');
     setEditPhone(stu.parentPhone ?? '');
     setEditFatherName(stu.fatherName ?? '');
-    setEditBirthDate(stu.birthDate ?? '');
+    const birthParts = parseBirthDate(stu.birthDate);
+    setBirthYear(birthParts.year);
+    setBirthMonth(birthParts.month);
+    setBirthDay(birthParts.day);
     setEditNotes(stu.notes ?? '');
     setShowNationalId(false);
     setProfileTab('info');
@@ -303,7 +323,23 @@ export const ClassesPage: React.FC = () => {
   const handleSaveStudentInfo = async () => {
     if (!selectedStudent) return;
     const normalizedNationalId = normalizeDigits(editNationalId).trim();
-    const normalizedBirthDate = normalizeDigits(editBirthDate).replace(/-/g, '/').trim();
+    const hasBirthDatePart = Boolean(birthYear || birthMonth || birthDay);
+    if (hasBirthDatePart && !(birthYear && birthMonth && birthDay)) {
+      notify('برای ثبت تاریخ تولد، سال و ماه و روز را انتخاب کنید.', 'warn');
+      return;
+    }
+    const normalizedBirthDate =
+      birthYear && birthMonth && birthDay
+        ? `${birthYear}/${padBirthDatePart(birthMonth)}/${padBirthDatePart(birthDay)}`
+        : '';
+
+    if (
+      normalizedBirthDate &&
+      Number(birthDay) > getJalaliMonthDayCount(Number(birthYear), Number(birthMonth))
+    ) {
+      notify('روز انتخاب‌شده برای این ماه معتبر نیست.', 'warn');
+      return;
+    }
 
     if (normalizedNationalId && !/^\d{10}$/.test(normalizedNationalId)) {
       notify('کد ملی باید دقیقاً ۱۰ رقم باشد.', 'warn');
@@ -762,16 +798,57 @@ export const ClassesPage: React.FC = () => {
                       <label className="mb-1 block text-[11px] font-bold text-slate-600 dark:text-slate-300">
                         تاریخ تولد (شمسی)
                       </label>
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        dir="ltr"
-                        value={editBirthDate}
-                        maxLength={10}
-                        onChange={(e) => setEditBirthDate(formatJalaliBirthDateInput(e.target.value))}
-                        placeholder="۱۳۹۰/۰۵/۲۱"
-                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
-                      />
+                      <div className="grid grid-cols-3 gap-1.5" dir="rtl">
+                        <select
+                          aria-label="سال تولد"
+                          value={birthYear}
+                          onChange={(e) => {
+                            setBirthYear(e.target.value);
+                            if (birthMonth && birthDay && Number(birthDay) > getJalaliMonthDayCount(Number(e.target.value), Number(birthMonth))) {
+                              setBirthDay('');
+                            }
+                          }}
+                          className="min-w-0 rounded-lg border border-slate-200 bg-white px-2 py-2 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
+                        >
+                          <option value="">سال</option>
+                          {Array.from({ length: Math.max(1, Number(todayJalali().slice(0, 4)) - 1249) }, (_, index) => Number(todayJalali().slice(0, 4)) - index).map((year) => (
+                            <option key={year} value={String(year)}>{toPersianDigits(year)}</option>
+                          ))}
+                        </select>
+                        <select
+                          aria-label="ماه تولد"
+                          value={birthMonth}
+                          onChange={(e) => {
+                            const nextMonth = e.target.value;
+                            setBirthMonth(nextMonth);
+                            if (birthYear && nextMonth && birthDay && Number(birthDay) > getJalaliMonthDayCount(Number(birthYear), Number(nextMonth))) {
+                              setBirthDay('');
+                            }
+                          }}
+                          className="min-w-0 rounded-lg border border-slate-200 bg-white px-2 py-2 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
+                        >
+                          <option value="">ماه</option>
+                          {JALALI_MONTHS.map((month, index) => (
+                            <option key={month} value={String(index + 1)}>{month}</option>
+                          ))}
+                        </select>
+                        <select
+                          aria-label="روز تولد"
+                          value={birthDay}
+                          onChange={(e) => setBirthDay(e.target.value)}
+                          disabled={!birthYear || !birthMonth}
+                          className="min-w-0 rounded-lg border border-slate-200 bg-white px-2 py-2 text-sm outline-none focus:border-blue-500 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800"
+                        >
+                          <option value="">روز</option>
+                          {Array.from(
+                            { length: birthYear && birthMonth ? getJalaliMonthDayCount(Number(birthYear), Number(birthMonth)) : 31 },
+                            (_, index) => index + 1
+                          ).map((day) => (
+                            <option key={day} value={String(day)}>{toPersianDigits(day)}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <p className="mt-1 text-[10px] text-slate-400">سال، ماه و روز را از فهرست انتخاب کنید.</p>
                     </div>
 
                     <div>
