@@ -1,0 +1,24 @@
+name: Build and type-check
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches:
+      - feat/offline-first-update-prompt
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install
+      - name: Type-check and build
+        run: npm run build
