@@ -54,8 +54,8 @@ const getJalaliMonthDayCount = (year: number, month: number): number => {
 const parseBirthDate = (value?: string) => {
   const parts = normalizeDigits(value ?? '').split(/[/-]/);
   return {
-    year: /^\\d{4}$/.test(parts[0] ?? '') ? parts[0] : '',
-    month: /^\\d{1,2}$/.test(parts[1] ?? '') ? String(Number(parts[1])) : '',
+    year: /^\d{4}$/.test(parts[0] ?? '') ? parts[0] : '',
+    month: /^\d{1,2}$/.test(parts[1] ?? '') ? String(Number(parts[1])) : '',
     day: /^\\d{1,2}$/.test(parts[2] ?? '') ? String(Number(parts[2])) : '',
   };
 };
@@ -804,7 +804,7 @@ export const ClassesPage: React.FC = () => {
                           value={birthYear}
                           onChange={(e) => {
                             setBirthYear(e.target.value);
-                            if (birthMonth && birthDay && Number(birthDay) > getJalaliMonthDayCount(Number(e.target.value), Number(birthMonth))) {
+                            if (!e.target.value || (birthMonth && birthDay && Number(birthDay) > getJalaliMonthDayCount(Number(e.target.value), Number(birthMonth)))) {
                               setBirthDay('');
                             }
                           }}
