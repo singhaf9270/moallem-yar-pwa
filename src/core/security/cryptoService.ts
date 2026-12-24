@@ -5,6 +5,14 @@ const SECURITY_META_KEY = 'nationalIdSecurity';
 const PBKDF2_ITERATIONS = 210_000;
 const VERIFIER_PLAINTEXT = 'moallem-yar-vault-v1';
 
+// Web Crypto expects an ArrayBuffer-backed BufferSource. Copying also avoids
+// passing a possibly SharedArrayBuffer-backed typed array from newer TS libs.
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const buffer = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(buffer).set(bytes);
+  return buffer;
+}
+
 export interface NationalIdSecurityMeta {
   version: 1;
   salt: string;
@@ -71,7 +79,7 @@ async function deriveAesKey(
   return crypto.subtle.deriveKey(
     {
       name: 'PBKDF2',
-      salt: saltBytes,
+      salt: toArrayBuffer(saltBytes),
       iterations,
       hash: 'SHA-256',
     },
@@ -95,7 +103,11 @@ async function encryptWithKey(key: CryptoKey, plaintext: string): Promise<{ iv: 
 async function decryptWithKey(key: CryptoKey, ivB64: string, ciphertextB64: string): Promise<string> {
   const iv = base64ToBytes(ivB64);
   const ciphertext = base64ToBytes(ciphertextB64);
-  const decrypted = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ciphertext);
+  const decrypted = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: toArrayBuffer(iv) },
+    key,
+    ciphertext
+  );
   return new TextDecoder().decode(decrypted);
 }
 
