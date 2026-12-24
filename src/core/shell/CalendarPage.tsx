@@ -45,7 +45,6 @@ export const CalendarPage: React.FC = () => {
   const [showEventForm, setShowEventForm] = useState(false);
   const [eventTitle, setEventTitle] = useState('');
   const [eventCategory, setEventCategory] = useState('مدرسه');
-  const [showAllScores, setShowAllScores] = useState(false);
 
   const attendance = useModuleRecords('attendance', activeClassId);
   const lessons = useModuleRecords('lesson-planner', activeClassId);
@@ -58,7 +57,6 @@ export const CalendarPage: React.FC = () => {
   const nextMonthDate = monthNumber === 12
     ? toDate(makeDate(year + 1, 1, 1))
     : toDate(makeDate(year, monthNumber + 1, 1));
-  const daysInMonth = Math.round((nextMonthDate.getTime() - firstDay.getTime()) / 86400000);
   const offset = (firstDay.getDay() + 1) % 7;
 
   const calendarDays = useMemo(() => {
@@ -93,7 +91,7 @@ export const CalendarPage: React.FC = () => {
       .sort((a, b) => Number(a.payload.periodNumber ?? 0) - Number(b.payload.periodNumber ?? 0)),
     assignments: lessons.filter((r) => r.dateJalali === selectedDateJalali && r.type === 'hw-assignment'),
     grades: grades.filter((r) => r.dateJalali === selectedDateJalali && (r.type === 'column' || r.type === 'score')),
-    tasks: tasks.filter((r) => r.dateJalali === selectedDateJalali || (!r.dateJalali && r.createdAt && makeDate(...gregorianPartsToJalali(new Date(r.createdAt).getFullYear(), new Date(r.createdAt).getMonth()+1, new Date(r.createdAt).getDate())) === selectedDateJalali)),
+    tasks: tasks.filter((r) => r.dateJalali === selectedDateJalali),
     events: customEvents.filter((r) => r.dateJalali === selectedDateJalali && r.type === 'calendar-event'),
   }), [attendance, lessons, grades, tasks, customEvents, selectedDateJalali]);
 
@@ -130,10 +128,11 @@ export const CalendarPage: React.FC = () => {
   const gradeScores = dateRecords.grades.filter((r) => r.type === 'score');
 
   const moveMonth = (delta: number) => {
-    const [y, m] = parseDate(`${month}/01`);
-    const date = new Date(y, m - 1 + delta, 1, 12);
-    const [jy, jm] = gregorianPartsToJalali(date.getFullYear(), date.getMonth() + 1, 1);
-    setMonth(`${jy}/${pad(jm)}`);
+    let targetYear = year;
+    let targetMonth = monthNumber + delta;
+    while (targetMonth < 1) { targetMonth += 12; targetYear -= 1; }
+    while (targetMonth > 12) { targetMonth -= 12; targetYear += 1; }
+    setMonth(`${targetYear}/${pad(targetMonth)}`);
   };
   const goToday = () => {
     const today = todayJalaliLocal();
