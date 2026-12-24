@@ -17,6 +17,7 @@ import { useApp } from '../context/AppContext';
 import { openPresenterWindow } from '../presenter/presenterChannel';
 import { CommandPalette } from './CommandPalette';
 import { InstallPromptBanner } from '../pwa/InstallPromptBanner';
+import { AppVersionInfo } from './AppVersionInfo';
 
 const NAV_ITEMS = [
   { path: '/', label: 'امروز', icon: Home },
@@ -188,6 +189,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         <main className="min-w-0 flex-1 pb-24 md:pb-8">
           <InstallPromptBanner />
           {children}
+          <AppVersionInfo />
         </main>
       </div>
 
