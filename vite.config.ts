@@ -9,6 +9,7 @@ export default defineConfig({
     VitePWA({
       // Updates are downloaded in the background but activated only after user confirmation.
       registerType: 'prompt',
+      injectRegister: false, // Registration is managed by the React update component.
       includeAssets: ['favicon.svg', 'apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png'],
       manifest: {
         name: 'معلم‌یار | جعبه‌ابزار هوشمند معلمان',
