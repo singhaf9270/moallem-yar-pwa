@@ -7,10 +7,10 @@ import {
   useModuleRecords,
 } from '../../sdk/useModuleStore';
 import { Card } from '../../sdk/ui/Primitives';
-import { formatJalaliShort, toPersianDigits, todayJalali } from '../../sdk/jalali';
+import { formatJalaliShort, toPersianDigits } from '../../sdk/jalali';
 
 export const TeacherNotesPage: React.FC = () => {
-  const { classes, activeClassId, notify } = useApp();
+  const { classes, activeClassId, notify, selectedDateJalali } = useApp();
   const [title, setTitle] = useState('');
   const [urgent, setUrgent] = useState(false);
   const [tagClassId, setTagClassId] = useState(activeClassId || '');
@@ -48,7 +48,7 @@ export const TeacherNotesPage: React.FC = () => {
       ...(editingTaskId ? { id: editingTaskId } : {}),
       moduleId: 'teacher-notes',
       classId: 'global-tasks',
-      dateJalali: todayJalali(),
+      dateJalali: selectedDateJalali,
       type: 'task',
       payload: {
         title: title.trim(),
