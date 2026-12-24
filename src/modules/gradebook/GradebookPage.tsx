@@ -48,13 +48,13 @@ export const GradebookPage: React.FC = () => {
   );
 
   const scores = useMemo(
-    () => allRecords.filter((r) => r.type === 'score'),
-    [allRecords]
+    () => allRecords.filter((r) => r.type === 'score' && r.dateJalali === selectedDateJalali),
+    [allRecords, selectedDateJalali]
   );
 
   const bonusRecords = useMemo(
-    () => allRecords.filter((r) => r.type === 'bonus'),
-    [allRecords]
+    () => allRecords.filter((r) => r.type === 'bonus' && r.dateJalali === selectedDateJalali),
+    [allRecords, selectedDateJalali]
   );
 
   const activeColId =
