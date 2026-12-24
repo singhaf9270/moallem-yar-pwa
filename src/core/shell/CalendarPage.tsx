@@ -54,9 +54,6 @@ export const CalendarPage: React.FC = () => {
 
   const [year, monthNumber] = parseDate(`${month}/01`);
   const firstDay = toDate(makeDate(year, monthNumber, 1));
-  const nextMonthDate = monthNumber === 12
-    ? toDate(makeDate(year + 1, 1, 1))
-    : toDate(makeDate(year, monthNumber + 1, 1));
   const offset = (firstDay.getDay() + 1) % 7;
 
   const calendarDays = useMemo(() => {
