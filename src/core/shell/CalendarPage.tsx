@@ -54,7 +54,7 @@ export const CalendarPage: React.FC = () => {
   const attendance = useModuleRecords('attendance', activeClassId);
   const lessons = useModuleRecords('lesson-planner', activeClassId);
   const grades = useModuleRecords('gradebook', activeClassId);
-  const customEvents = useModuleRecords('calendar', activeClassId);
+  const customEvents = useModuleRecords('calendar', 'global-calendar');
   const tasks = useModuleRecords('teacher-notes', 'global-tasks');
 
   const [year, monthNumber] = parseDate(`${month}/01`);
@@ -148,7 +148,7 @@ export const CalendarPage: React.FC = () => {
     if (!eventTitle.trim()) return;
     await saveModuleRecord({
       moduleId: 'calendar',
-      classId: activeClassId,
+      classId: 'global-calendar',
       dateJalali: selectedDateJalali,
       type: 'calendar-event',
       payload: { title: eventTitle.trim(), category: eventCategory },
