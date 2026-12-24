@@ -40,6 +40,13 @@ const normalizeDigits = (value: string) =>
     .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
     .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
 
+const formatJalaliBirthDateInput = (value: string) => {
+  const digits = normalizeDigits(value).replace(/\\D/g, '').slice(0, 8);
+  if (digits.length <= 4) return digits;
+  if (digits.length <= 6) return `${digits.slice(0, 4)}/${digits.slice(4)}`;
+  return `${digits.slice(0, 4)}/${digits.slice(4, 6)}/${digits.slice(6)}`;
+};
+
 export const ClassesPage: React.FC = () => {
   const {
     classes,
@@ -760,9 +767,8 @@ export const ClassesPage: React.FC = () => {
                         inputMode="numeric"
                         dir="ltr"
                         value={editBirthDate}
-                        onChange={(e) =>
-                          setEditBirthDate(e.target.value.replace(/[^0-9۰-۹٠-٩/\-]/g, '').slice(0, 10))
-                        }
+                        maxLength={10}
+                        onChange={(e) => setEditBirthDate(formatJalaliBirthDateInput(e.target.value))}
                         placeholder="۱۳۹۰/۰۵/۲۱"
                         className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
                       />
