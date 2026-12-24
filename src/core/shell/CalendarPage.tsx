@@ -39,7 +39,7 @@ const monthKey = (value: string) => value.slice(0, 7);
 export const CalendarPage: React.FC = () => {
   const {
     activeClass, activeClassId, activeStudents, classes,
-    selectedDateJalali, setSelectedDateJalali, setActiveClassId, notify,
+    selectedDateJalali, setSelectedDateJalali, setActiveClassId, notify, navigate,
   } = useApp();
   const [month, setMonth] = useState(() => monthKey(selectedDateJalali));
   const [showEventForm, setShowEventForm] = useState(false);
@@ -224,22 +224,22 @@ export const CalendarPage: React.FC = () => {
         </div>}
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <InfoCard icon={<ClipboardCheck className="h-4 w-4" />} title="حضور و غیاب" count={dateRecords.attendance.length ? `${toPersianDigits(statusCounts.present)} حاضر • ${toPersianDigits(statusCounts.absent)} غایب` : 'ثبت نشده'} color="emerald">
+          <InfoCard icon={<ClipboardCheck className="h-4 w-4" />} title="حضور و غیاب" count={dateRecords.attendance.length ? `${toPersianDigits(statusCounts.present)} حاضر • ${toPersianDigits(statusCounts.absent)} غایب` : 'ثبت نشده'} color="emerald" onOpen={() => navigate("/tools/attendance")}>
             {absentStudents.length ? absentStudents.map((s, i) => <p key={i}>{s.name} — {s.status === 'absent' ? 'غایب' : s.status === 'late' ? 'تأخیر' : 'موجه'}</p>) : dateRecords.attendance.length ? <p>غیبت یا تأخیر ثبت‌شده‌ای نیست.</p> : <p>برای این روز اطلاعاتی در حضور و غیاب ثبت نشده است.</p>}
           </InfoCard>
-          <InfoCard icon={<BookOpen className="h-4 w-4" />} title="درس‌های تدریس‌شده" count={toPersianDigits(dateRecords.periods.length)} color="blue">
+          <InfoCard icon={<BookOpen className="h-4 w-4" />} title="درس‌های تدریس‌شده" count={toPersianDigits(dateRecords.periods.length)} color="blue" onOpen={() => navigate("/tools/lesson-planner")}>
             {dateRecords.periods.length ? dateRecords.periods.map((r) => <p key={r.id}><b>زنگ {toPersianDigits(Number(r.payload.periodNumber ?? 1))} · {String(r.payload.subject ?? 'درس')}</b>{r.payload.topic ? ` — ${String(r.payload.topic)}` : ''}</p>) : <p>طرح درسی برای این روز ثبت نشده است.</p>}
           </InfoCard>
-          <InfoCard icon={<ListTodo className="h-4 w-4" />} title="تکالیف" count={toPersianDigits(dateRecords.assignments.length)} color="violet">
+          <InfoCard icon={<ListTodo className="h-4 w-4" />} title="تکالیف" count={toPersianDigits(dateRecords.assignments.length)} color="violet" onOpen={() => navigate("/tools/lesson-planner")}>
             {dateRecords.assignments.length ? dateRecords.assignments.map((r) => <p key={r.id}>{String(r.payload.title ?? 'تکلیف بدون عنوان')} {r.payload.scope === 'specific' ? ' (اختصاصی)' : ''}</p>) : <p>تکلیفی برای این روز ثبت نشده است.</p>}
           </InfoCard>
-          <InfoCard icon={<GraduationCap className="h-4 w-4" />} title="ارزشیابی و نمرات" count={toPersianDigits(gradeColumns.length)} color="amber">
+          <InfoCard icon={<GraduationCap className="h-4 w-4" />} title="ارزشیابی و نمرات" count={toPersianDigits(gradeColumns.length)} color="amber" onOpen={() => navigate("/tools/gradebook")}>
             {gradeColumns.length ? gradeColumns.map((col) => {
               const scores = gradeScores.filter((s) => s.payload.columnId === col.id);
               return <p key={col.id}>{String(col.payload.title ?? 'ارزشیابی')} — {toPersianDigits(scores.length)} نمره ثبت‌شده</p>;
             }) : <p>ارزشیابی‌ای در این تاریخ ثبت نشده است.</p>}
           </InfoCard>
-          <InfoCard icon={<Users className="h-4 w-4" />} title="کارهای معلم" count={toPersianDigits(dateRecords.tasks.length)} color="slate">
+          <InfoCard icon={<Users className="h-4 w-4" />} title="کارهای معلم" count={toPersianDigits(dateRecords.tasks.length)} color="slate" onOpen={() => navigate("/tools/teacher-notes")}>
             {dateRecords.tasks.length ? dateRecords.tasks.map((r) => <p key={r.id}>{String(r.payload.title ?? 'کار بدون عنوان')} — {r.payload.done ? 'انجام‌شده' : 'در انتظار'}</p>) : <p>کاری با این تاریخ ثبت نشده است.</p>}
           </InfoCard>
           <InfoCard icon={<CalendarPlus className="h-4 w-4" />} title="رویدادهای ثبت‌شده" count={toPersianDigits(dateRecords.events.length)} color="pink">
@@ -261,13 +261,14 @@ const INFO_TONES: Record<string, string> = {
   slate: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
   pink: 'bg-pink-50 text-pink-700 dark:bg-pink-950/30 dark:text-pink-300',
 };
-const InfoCard: React.FC<{ icon: React.ReactNode; title: string; count: string; color: string; children: React.ReactNode }> = ({ icon, title, count, color, children }) => (
+const InfoCard: React.FC<{ icon: React.ReactNode; title: string; count: string; color: string; onOpen?: () => void; children: React.ReactNode }> = ({ icon, title, count, color, onOpen, children }) => (
   <div className="min-w-0 rounded-xl border border-slate-200 p-3 dark:border-slate-800">
     <div className="mb-2 flex items-center justify-between gap-2">
       <div className="flex items-center gap-2 text-xs font-black">{icon}{title}</div>
       <span className={`rounded-lg px-2 py-1 text-[10px] font-bold ${INFO_TONES[color] ?? INFO_TONES.slate}`}>{count}</span>
     </div>
     <div className="space-y-1 text-xs leading-5 text-slate-600 dark:text-slate-300">{children}</div>
+    {onOpen && <button type="button" onClick={onOpen} className="mt-3 text-[10px] font-bold text-blue-600 hover:underline dark:text-blue-400">بازکردن بخش مربوطه ←</button>}
   </div>
 );
 
