@@ -3,6 +3,7 @@ import {
   Eye,
   EyeOff,
   Home,
+  CalendarDays,
   MonitorPlay,
   Moon,
   Search,
@@ -19,6 +20,7 @@ import { InstallPromptBanner } from '../pwa/InstallPromptBanner';
 
 const NAV_ITEMS = [
   { path: '/', label: 'امروز', icon: Home },
+  { path: '/calendar', label: 'تقویم', icon: CalendarDays },
   { path: '/classes', label: 'کلاس‌ها', icon: Users },
   { path: '/tools', label: 'ابزارها', icon: Wrench },
   { path: '/settings', label: 'تنظیمات', icon: Settings },
@@ -194,7 +196,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         className="fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95 md:hidden"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
-        <div className="grid grid-cols-4 px-2 py-1.5">
+        <div className="grid grid-cols-5 px-2 py-1.5">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = isActiveNav(item.path);

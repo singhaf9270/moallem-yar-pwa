@@ -2,6 +2,7 @@ import React, { Suspense, useEffect } from 'react';
 import { AppProvider, useApp } from './core/context/AppContext';
 import { AppShell } from './core/shell/AppShell';
 import { DashboardPage } from './core/shell/DashboardPage';
+import { CalendarPage } from './core/shell/CalendarPage';
 import { ClassesPage } from './core/shell/ClassesPage';
 import { ToolsHubPage } from './core/shell/ToolsHubPage';
 import { SettingsPage } from './core/shell/SettingsPage';
@@ -20,7 +21,9 @@ const RouterView: React.FC = () => {
 
   let content: React.ReactNode = <DashboardPage />;
 
-  if (currentPath === '/classes') {
+  if (currentPath === '/calendar') {
+    content = <CalendarPage />;
+  } else if (currentPath === '/classes') {
     content = <ClassesPage />;
   } else if (currentPath === '/tools') {
     content = <ToolsHubPage />;
