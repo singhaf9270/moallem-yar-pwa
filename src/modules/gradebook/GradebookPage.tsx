@@ -20,7 +20,7 @@ import {
   NoClassEmptyState,
   PrivacyValue,
 } from '../../sdk/ui/Primitives';
-import { toEnglishDigits, toPersianDigits, todayJalali } from '../../sdk/jalali';
+import { toEnglishDigits, toPersianDigits } from '../../sdk/jalali';
 import { exportToExcel } from '../../sdk/export';
 
 export const DESCRIPTIVE_LEVELS = [
@@ -31,7 +31,7 @@ export const DESCRIPTIVE_LEVELS = [
 ] as const;
 
 export const GradebookPage: React.FC = () => {
-  const { activeClass, activeClassId, activeStudents, notify, privacyShield } = useApp();
+  const { activeClass, activeClassId, activeStudents, notify, privacyShield, selectedDateJalali } = useApp();
   const [addColOpen, setAddColOpen] = useState(false);
   const [colTitle, setColTitle] = useState('');
   const [colWeight, setColWeight] = useState('1');
@@ -115,7 +115,7 @@ export const GradebookPage: React.FC = () => {
       ...(editingColId ? { id: editingColId } : {}),
       moduleId: 'gradebook',
       classId: activeClassId,
-      dateJalali: todayJalali(),
+      dateJalali: selectedDateJalali,
       type: 'column',
       payload: {
         title: colTitle.trim(),
@@ -139,9 +139,9 @@ export const GradebookPage: React.FC = () => {
     columnId: string,
     val: { numericValue?: number; descriptiveValue?: string }
   ) => {
-    const existing = scoreMap.get(`${studentId}:${columnId}`);
+    const existing = scores.find((record) => record.studentId === studentId && record.payload.columnId === columnId && record.dateJalali === selectedDateJalali);
     await saveModuleRecord({
-      id: existing?.id ?? `grd_${activeClassId}_${columnId}_${studentId}`,
+      id: existing?.id ?? `grd_${activeClassId}_${columnId}_${studentId}_${selectedDateJalali.replace(/\\//g, '-')}`,
       moduleId: 'gradebook',
       classId: activeClassId,
       studentId,
