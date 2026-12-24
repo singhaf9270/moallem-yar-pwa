@@ -6,6 +6,7 @@ import { ClassesPage } from './core/shell/ClassesPage';
 import { ToolsHubPage } from './core/shell/ToolsHubPage';
 import { SettingsPage } from './core/shell/SettingsPage';
 import { PresenterPage } from './core/shell/PresenterPage';
+import { AppUpdatePrompt } from './core/pwa/AppUpdatePrompt';
 import { getModuleById } from './registry';
 import { requestPersistentStorage } from './core/db/database';
 
@@ -68,6 +69,7 @@ export const App: React.FC = () => {
   return (
     <AppProvider>
       <RouterView />
+      <AppUpdatePrompt />
     </AppProvider>
   );
 };

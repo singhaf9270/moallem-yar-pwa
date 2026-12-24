@@ -7,7 +7,9 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // Updates are downloaded in the background but activated only after user confirmation.
+      registerType: 'prompt',
+      injectRegister: false, // Registration is managed by the React update component.
       includeAssets: ['favicon.svg', 'apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png'],
       manifest: {
         name: 'معلم‌یار | جعبه‌ابزار هوشمند معلمان',
@@ -37,10 +39,11 @@ export default defineConfig({
         ]
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+        // Bundle assets locally so the installed app can reopen without a network connection.
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,jpg,jpeg,gif,woff,woff2}'],
         cleanupOutdatedCaches: true,
-        clientsClaim: true,
-        skipWaiting: true
+        clientsClaim: false,
+        skipWaiting: false
       }
     })
   ]
