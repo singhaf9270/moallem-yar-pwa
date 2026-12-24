@@ -7,7 +7,6 @@ import { useApp } from '../../core/context/AppContext';
 import { useModuleRecords, saveModuleRecord } from '../../sdk/useModuleStore';
 import { formatJalaliFull, JALALI_MONTHS, jalaliToGregorian, toPersianDigits } from '../../sdk/jalali';
 
-type CalendarEvent = { id: string; title: string; dateJalali: string; category: string };
 type CalendarDay = { date: string; day: number; weekday: number; inMonth: boolean };
 
 const WEEKDAYS = ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'];
