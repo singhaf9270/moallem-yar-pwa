@@ -5,9 +5,9 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../core/context/AppContext';
 import { useModuleRecords, saveModuleRecord } from '../../sdk/useModuleStore';
-import { formatJalaliFull, JALALI_MONTHS, jalaliToGregorian, toPersianDigits } from '../../sdk/jalali';
+import { formatJalaliFull, JALALI_MONTHS, gregorianToJalali, jalaliToGregorian, todayJalali, toPersianDigits } from '../../sdk/jalali';
 
-type CalendarDay = { date: string; day: number; weekday: number; inMonth: boolean };
+type CalendarDay = { date: string; day: number; inMonth: boolean };
 
 const WEEKDAYS = ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'];
 const FIXED_OCCASIONS: Record<string, string[]> = {
@@ -17,6 +17,9 @@ const FIXED_OCCASIONS: Record<string, string[]> = {
   '01/04': ['عید نوروز'],
   '01/12': ['روز جمهوری اسلامی ایران'],
   '01/13': ['روز طبیعت'],
+  '02/05': ['سالروز شکست حمله نظامی آمریکا در طبس'],
+  '02/12': ['روز معلم'],
+  '02/25': ['روز بزرگداشت فردوسی'],
   '03/14': ['رحلت امام خمینی (ره)'],
   '03/15': ['قیام ۱۵ خرداد'],
   '06/31': ['آغاز هفته دفاع مقدس'],
@@ -74,7 +77,6 @@ export const CalendarPage: React.FC = () => {
       cells.push({
         date: makeDate(jy, jm, jd),
         day: jd,
-        weekday: (current.getDay() + 1) % 7,
         inMonth: jm === monthNumber && jy === year,
       });
     }
@@ -272,6 +274,5 @@ const InfoCard: React.FC<{ icon: React.ReactNode; title: string; count: string; 
 );
 
 // Shared Jalali conversion helpers keep date arithmetic independent from locale formatting.
-import { gregorianToJalali, todayJalali } from '../../sdk/jalali';
 const gregorianPartsToJalali = (y: number, m: number, d: number) => gregorianToJalali(y, m, d);
 const todayJalaliLocal = () => todayJalali();
