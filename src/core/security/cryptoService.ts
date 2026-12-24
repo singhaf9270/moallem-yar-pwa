@@ -106,7 +106,7 @@ async function decryptWithKey(key: CryptoKey, ivB64: string, ciphertextB64: stri
   const decrypted = await crypto.subtle.decrypt(
     { name: 'AES-GCM', iv: toArrayBuffer(iv) },
     key,
-    ciphertext
+    toArrayBuffer(ciphertext)
   );
   return new TextDecoder().decode(decrypted);
 }
