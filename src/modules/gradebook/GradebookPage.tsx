@@ -141,7 +141,7 @@ export const GradebookPage: React.FC = () => {
   ) => {
     const existing = scores.find((record) => record.studentId === studentId && record.payload.columnId === columnId && record.dateJalali === selectedDateJalali);
     await saveModuleRecord({
-      id: existing?.id ?? `grd_${activeClassId}_${columnId}_${studentId}_${selectedDateJalali.replaceAll('/', '-')}`,
+      id: existing?.id ?? `grd_${activeClassId}_${columnId}_${studentId}`,
       moduleId: 'gradebook',
       classId: activeClassId,
       studentId,
