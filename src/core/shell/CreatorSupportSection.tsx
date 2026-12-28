@@ -92,20 +92,20 @@ export const CreatorSupportSection: React.FC = () => {
         </span>
 
         <div className="ot-donation-copy">
-          <h4 className="ot-donation-title">با همراهی شما، ادامه می‌دهیم</h4>
+          <h4 className="ot-donation-title">همراه ما باشید</h4>
           <p className="ot-donation-desc">
-            اگر معلم‌یار برایتان مفید بوده، می‌توانید از ادامهٔ توسعهٔ رایگان آن حمایت کنید.
+            برای دنبال کردن آموزش‌ها و اطلاع از تازه‌های معلم‌یار، به کانال بله ما بپیوندید.
           </p>
         </div>
 
         <a
           className="ot-donation-button"
-          href="https://ble.ir/obsidiandonate/"
+          href="https://ble.ir/obsidiantut/"
           target="_blank"
           rel="noopener noreferrer"
-          aria-label="حمایت مالی از سازنده در بله"
+          aria-label="مشاهده کانال بله"
         >
-          حمایت مالی ↗
+          ورود به کانال ↗
         </a>
       </div>
     </section>
